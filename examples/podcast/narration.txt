@@ -1,0 +1,11 @@
+A: Welcome to the podcast, I'm your host Xiaolan.
+B: And I'm Xiaoju, your co-host. Today we're talking about turning a plain PPT into a narrated video, automatically.
+
+A: The short version: it takes three steps. Step one, export the slides as images — each page gets its own narration.
+B: Step two is the fun part. The text turns into speech, and each host gets a voice of their own — just like us, right now.
+
+A: Step three is the assembly. Lip movements follow the audio automatically, and the slides get transitions and camera motion.
+B: Subtitles, background music, loudness normalization — it's all automatic. One click, and the video is done.
+
+A: If you want your own avatar, just replace the images in the avatars folder, and keep the file names unchanged.
+B: Exactly. And the mouth position and size are all configurable. Give it a try!

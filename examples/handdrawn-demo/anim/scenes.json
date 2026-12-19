@@ -1,0 +1,80 @@
+{
+  "title": "PID 的三件套",
+  "pages": [
+    {
+      "template": "sketch",
+      "data": {
+        "kicker": "经典控制器",
+        "title": "PID 的*三件套*",
+        "items": [
+          {
+            "label": "比例 P",
+            "note": "看现在：误差越大，纠得越狠"
+          },
+          {
+            "label": "积分 I",
+            "note": "清过去：把残留误差一点点抹平"
+          },
+          {
+            "label": "微分 D",
+            "note": "猜未来：看出误差在变快，提前刹车"
+          }
+        ],
+        "verdict": "三项互相打架 → 调参难"
+      }
+    },
+    {
+      "template": "sketch-compare",
+      "data": {
+        "kicker": "同样是控温控压",
+        "title": "PID 打摆子，*MPC 稳如老狗*",
+        "left": {
+          "label": "PID",
+          "sub": "只看当前误差",
+          "points": [
+            "超调大，来回震荡",
+            "改一个参数就失稳",
+            "非线性场景容易翻车"
+          ],
+          "curve": "oscillate",
+          "state": "bad"
+        },
+        "right": {
+          "label": "MPC",
+          "sub": "预判未来 N 步",
+          "points": [
+            "提前刹车，几乎无超调",
+            "约束直接写进优化",
+            "算得慢，但走得稳"
+          ],
+          "curve": "smooth"
+        },
+        "verdict": "要快要简单选 PID，要稳要约束选 MPC"
+      }
+    },
+    {
+      "template": "sketch-stat",
+      "data": {
+        "kicker": "实测数据",
+        "title": "同样的活儿，*差多少*",
+        "value": "3.4",
+        "unit": "倍",
+        "label": "MPC 的算力开销，是 PID 的多少倍",
+        "bars": [
+          {
+            "label": "PID 调参",
+            "value": 1,
+            "unit": "小时"
+          },
+          {
+            "label": "MPC 调参",
+            "value": 3.4,
+            "unit": "小时"
+          }
+        ],
+        "caption": "同一台设备，同一套温控任务",
+        "verdict": "算力换稳定，看你更在乎哪头"
+      }
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · chart</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--s2v-bg)}
+  body{font-family:"MiSans","Microsoft YaHei","PingFang SC",sans-serif;color:var(--s2v-fg)}
+  :root{--a1:#22D3EE;--a2:#A78BFA}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(110vmax 75vmax at 90% -10%, var(--s2v-bgA), transparent 60%),
+    radial-gradient(85vmax 65vmax at -10% 110%, var(--s2v-bgB), transparent 60%),var(--s2v-bg)}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(var(--s2v-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--s2v-grid) 1px,transparent 1px);
+    background-size:7vmin 7vmin;
+    -webkit-mask-image:radial-gradient(120% 100% at 50% 40%,#000 55%,transparent 100%)}
+  .wrap{position:relative;height:100%;display:flex;flex-direction:column;
+    justify-content:center;padding:7vmin 9vmin 13vmin;gap:4.5vmin}
+  .head{display:flex;flex-direction:column;gap:1.6vmin}
+  .kicker{display:flex;align-items:center;gap:1.4vmin;font-size:2vmin;letter-spacing:.35em;color:var(--s2v-muted)}
+  .kicker .bar{width:5vmin;height:1px;background:linear-gradient(90deg,var(--a1),transparent)}
+  .title{font-size:6vmin;font-weight:900;line-height:1.25}
+  .panel{background:var(--s2v-card);border:1px solid var(--s2v-border);
+    border-radius:2.4vmin;padding:4vmin 5vmin 3vmin}
+  .plot{display:flex;align-items:flex-end;gap:3.2vmin;height:42vmin}
+  .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    gap:1.6vmin;height:100%}
+  .val{font-size:3.4vmin;font-weight:800;
+    background:linear-gradient(92deg,var(--a1),var(--a2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .bar{width:100%;border-radius:1.4vmin 1.4vmin .4vmin .4vmin;height:calc(var(--h) * 1%);
+    background:linear-gradient(180deg,var(--a1),var(--a2));opacity:.88;
+    box-shadow:0 0 3vmin color-mix(in srgb, var(--a1) 21%, transparent);transform-origin:bottom center}
+  .col.on .bar{opacity:1;box-shadow:0 0 5vmin color-mix(in srgb, var(--a1) 34%, transparent)}
+  .lab{font-size:2.6vmin;color:var(--s2v-muted);font-weight:600;white-space:nowrap;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .baseline{height:2px;background:linear-gradient(90deg,transparent,var(--s2v-border),transparent);
+    margin-top:.6vmin}
+  .glines{position:absolute;inset:0;pointer-events:none}
+  .gline{position:absolute;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,var(--s2v-border) 20%,var(--s2v-border) 80%,transparent);
+    transform:scaleX(0);transform-origin:left center}
+  .unit{font-size:2.2vmin;color:var(--s2v-muted);text-align:right;margin-top:1.2vmin}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="grid"></div>
+  <div class="wrap">
+    <div class="head">
+      <div class="kicker" id="kicker"><span class="bar"></span><span id="kickerText">数据对比</span></div>
+      <div class="title" id="title"></div>
+    </div>
+    <div class="panel" style="position:relative">
+      <div class="glines" id="glines"></div>
+      <div class="plot" id="plot"></div>
+      <div class="baseline"></div>
+      <div class="unit" id="unit"></div>
+    </div>
+  </div>
+</div>
+<script>
+window.__buildAnim = function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, A.duration || 6);
+  const data = A.data || {};
+  const cues = A.cues || [];
+  const t = data.theme || {};
+  if (t.a1) document.documentElement.style.setProperty('--a1', t.a1);
+  if (t.a2) document.documentElement.style.setProperty('--a2', t.a2);
+
+  document.getElementById('kickerText').textContent = data.kicker || '数据对比';
+  document.getElementById('title').textContent = data.title || '';
+  document.getElementById('unit').textContent = data.unit ? `单位：${data.unit}` : '';
+
+  // 背景网格线（25/50/75% 三条，入场时从左划出）
+  const glines = document.getElementById('glines');
+  const gEls = [25, 50, 75].map(pct => {
+    const g = document.createElement('div');
+    g.className = 'gline';
+    g.style.top = (100 - pct) + '%';
+    glines.appendChild(g);
+    return g;
+  });
+
+  const series = (data.series || []).slice(0, 6);
+  const maxV = Math.max(...series.map(s => Math.abs(Number(s.value) || 0)), 1);
+  const plot = document.getElementById('plot');
+  const cols = series.map((s, i) => {
+    const col = document.createElement('div');
+    col.className = 'col';
+    const val = document.createElement('div'); val.className = 'val'; val.textContent = '0';
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.setProperty('--h', Math.max(6, Math.abs(Number(s.value) || 0) / maxV * 100));
+    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = s.label || '';
+    col.appendChild(val); col.appendChild(bar); col.appendChild(lab);
+    plot.appendChild(col);
+    return { col, val, bar, target: Number(s.value) || 0, digits: s.digits != null ? Number(s.digits) : (Number.isInteger(Number(s.value)) ? 0 : 1) };
+  });
+
+  // 柱体生长依次衔接（有 cue 时对齐句起点），数值 count-up 与柱体同步
+  const start = 1.0, end = Math.max(start + .5, D - 1.2);
+  let times;
+  if (cues.length >= cols.length && cols.length > 1) {
+    times = cues.slice(0, cols.length).map(c => Math.min(Math.max(c.start, start), end));
+    for (let i = 1; i < times.length; i++) times[i] = Math.max(times[i], times[i - 1] + .35);
+  } else {
+    const n = cols.length;
+    times = cols.map((_, i) => start + (end - start) * (n === 1 ? 0 : i / Math.max(1, n - 1)));
+  }
+
+  const tl = gsap.timeline({ paused: true });
+
+  // 镜头微动：开场轻推近 + 整页缓慢漂移（死帧克星，任何 t 都在运动）
+  tl.fromTo('.stage', { scale: 1.07, transformOrigin: '50% 42%' },
+    { scale: 1.015, duration: D, ease: 'power2.out' }, 0);
+  tl.fromTo('.head', { y: -28, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .15);
+  tl.fromTo('.panel', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .35);
+  gEls.forEach((g, i) => {
+    tl.fromTo(g, { scaleX: 0 }, { scaleX: 1, duration: .5, ease: 'power2.out' }, .55 + i * .12);
+  });
+
+  cols.forEach((c, i) => {
+    const at = times[i];
+    const grow = Math.max(.5, Math.min(1.1, D * .12));
+    tl.fromTo(c.bar, { scaleY: 0 }, { scaleY: 1, duration: grow, ease: 'power2.out' }, at);
+    // 数值落定脉冲：柱子长到顶时数字弹一下
+    tl.fromTo(c.val, { scale: 1.35 }, { scale: 1, duration: .35, ease: 'back.out(2.5)' }, at + grow * .8);
+    const cnt = { v: 0 };
+    tl.to(cnt, {
+      v: c.target, duration: grow, ease: 'power2.out',
+      onUpdate: () => { c.val.textContent = cnt.v.toFixed(c.digits); }
+    }, at);
+  });
+
+  window.__seek = function (t) {
+    tl.seek(Math.max(0, Math.min(t, D)), false);
+    // 讲到哪根柱子哪根高亮（纯时间函数）
+    cols.forEach((c, i) => {
+      const litEnd = i < times.length - 1 ? times[i + 1] - .1 : D;
+      c.col.classList.toggle('on', t >= times[i] && t < litEnd);
+    });
+  };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

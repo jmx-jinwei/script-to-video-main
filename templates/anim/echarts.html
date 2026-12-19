@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · echarts</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--s2v-bg)}
+  body{font-family:"MiSans","Microsoft YaHei","PingFang SC",sans-serif;color:var(--s2v-fg)}
+  :root{--a1:#22D3EE;--a2:#A78BFA}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(110vmax 75vmax at 90% -10%, var(--s2v-bgA), transparent 60%),
+    radial-gradient(85vmax 65vmax at -10% 110%, var(--s2v-bgB), transparent 60%),var(--s2v-bg)}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(var(--s2v-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--s2v-grid) 1px,transparent 1px);
+    background-size:7vmin 7vmin;
+    -webkit-mask-image:radial-gradient(120% 100% at 50% 40%,#000 55%,transparent 100%)}
+  .head{position:absolute;left:9vmin;right:9vmin;top:9.6vmin;
+    display:flex;flex-direction:column;gap:1.6vmin}
+  .kicker{display:flex;align-items:center;gap:1.4vmin;font-size:2vmin;
+    letter-spacing:.35em;color:var(--s2v-muted)}
+  .kicker .bar{width:5vmin;height:1px;background:linear-gradient(90deg,var(--a1),transparent)}
+  .title{font-size:5.6vmin;font-weight:900;line-height:1.2}
+  .title .hl{background:linear-gradient(92deg,var(--a1),var(--a2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .panel{position:absolute;left:8vmin;right:8vmin;top:26.4vmin;bottom:15vmin;
+    background:var(--s2v-card);border:1px solid var(--s2v-border);border-radius:2.2vmin;
+    padding:2.6vmin 2.4vmin 1.4vmin}
+  .chart{width:100%;height:100%}
+  .unit{font-size:2vmin;color:var(--s2v-muted);margin-left:auto;align-self:center}
+  .legend{position:absolute;left:10.6vmin;top:28.6vmin;right:10.6vmin;display:flex;gap:2.4vmin;flex-wrap:wrap;z-index:3}
+  .lg{display:flex;align-items:center;gap:.9vmin;font-size:2.1vmin;color:var(--s2v-muted);
+    padding:.35vmin .9vmin;border-radius:4vmin;transition:none}
+  .lg i{width:1.4vmin;height:1.4vmin;border-radius:.3vmin;display:block}
+  .lg.on{color:var(--s2v-fg);font-weight:700;
+    background:color-mix(in srgb, var(--a1) 15%, transparent)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="grid"></div>
+  <div class="head">
+    <div class="kicker" id="kicker"><span class="bar"></span><span id="kickerText">数据</span><span class="unit" id="unit"></span></div>
+    <div class="title" id="title"></div>
+  </div>
+  <div class="panel"><div class="chart" id="chart"></div></div>
+  <div class="legend" id="legend"></div>
+</div>
+<script>
+window.__buildAnim = async function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, A.duration || 6);
+  const data = A.data || {};
+  const cues = A.cues || [];
+  const th = data.theme || {};
+  if (th.a1) document.documentElement.style.setProperty('--a1', th.a1);
+  if (th.a2) document.documentElement.style.setProperty('--a2', th.a2);
+
+  const css = getComputedStyle(document.documentElement);
+  const A1 = css.getPropertyValue('--a1').trim() || '#22D3EE';
+  const A2 = css.getPropertyValue('--a2').trim() || '#A78BFA';
+  const FG = css.getPropertyValue('--s2v-fg').trim() || '#E7EEF9';
+  const MUTED = css.getPropertyValue('--s2v-muted').trim() || '#8FA3C2';
+  const BORDER = css.getPropertyValue('--s2v-border').trim() || 'rgba(148,163,184,.18)';
+
+  // 标题高亮
+  const titleEl = document.getElementById('title');
+  const raw = String(data.title || '');
+  const re = /\*([^*]+)\*/g;
+  let last = 0, m;
+  while ((m = re.exec(raw))) {
+    titleEl.appendChild(document.createTextNode(raw.slice(last, m.index)));
+    const hl = document.createElement('span');
+    hl.className = 'hl'; hl.textContent = m[1];
+    titleEl.appendChild(hl);
+    last = re.lastIndex;
+  }
+  if (last < raw.length) titleEl.appendChild(document.createTextNode(raw.slice(last)));
+  document.getElementById('kickerText').textContent = data.kicker || '数据';
+  document.getElementById('unit').textContent = data.unit ? `单位：${data.unit}` : '';
+
+  const series = (Array.isArray(data.series) ? data.series : []).slice(0, 7).map(s => ({
+    label: String(s.label || ''),
+    value: Number(s.value) || 0,
+    digits: s.digits != null ? Number(s.digits) : undefined,
+  })).filter(s => s.label);
+  if (!series.length) series.push({ label: '示例', value: 100 });
+
+  const type = ['bar', 'line', 'pie', 'area'].includes(data.type) ? data.type : 'bar';
+  const digitsOf = (s) => (s.digits != null ? s.digits : (Number.isInteger(s.value) ? 0 : 1));
+  const fmt = (s, v) => {
+    const d = digitsOf(s);
+    return (d > 0 ? v.toFixed(d) : String(Math.round(v)));
+  };
+
+  // 图例（与 cue 联动点亮）
+  const legendEl = document.getElementById('legend');
+  const lgNodes = series.map((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'lg';
+    const dot = document.createElement('i');
+    dot.style.background = type === 'pie'
+      ? [A1, A2, '#F472B6', '#FBBF24', '#34D399', '#60A5FA', '#C084FC'][i % 7]
+      : (type === 'bar' ? `linear-gradient(180deg,${A1},${A2})` : A1);
+    const tx = document.createElement('span'); tx.textContent = s.label;
+    el.appendChild(dot); el.appendChild(tx);
+    legendEl.appendChild(el);
+    return el;
+  });
+
+  // ---------- ECharts ----------
+  const host = document.getElementById('chart');
+  // 等一帧，确保 flex/绝对定位后的容器已有尺寸（否则 echarts 警告 width=0）
+  await new Promise(r => requestAnimationFrame(() => r()));
+
+  const chart = echarts.init(host, null, { renderer: 'canvas' });
+
+  // y 轴上限取"漂亮数"：直接乘 1.18 会得到 377.59999999999997 这种浮点尾巴
+  const niceMax = (v) => {
+    if (!Number.isFinite(v) || v <= 0) return 100;
+    const exp = Math.floor(Math.log10(v));
+    const base = Math.pow(10, exp);
+    const n = v / base;
+    const step = n <= 1 ? 1 : n <= 1.5 ? 1.5 : n <= 2 ? 2 : n <= 3 ? 3 : n <= 4 ? 4 : n <= 5 ? 5 : n <= 8 ? 8 : 10;
+    return step * base;
+  };
+  const rawMax = Number(data.max) || Math.max(...series.map(s => s.value)) * 1.18 || 100;
+  const maxVal = niceMax(rawMax);
+
+  // 主题的 --s2v-border 透明度很低（约 .14），直接给 ECharts 会看不见网格线，
+  // 这里统一用前景灰 + 显式 opacity，任何主题下都保持"可见但不抢戏"
+  const axisCommon = {
+    axisLine: { lineStyle: { color: MUTED, opacity: .34 } },
+    axisTick: { show: false },
+    axisLabel: { color: MUTED, fontSize: 15, fontFamily: 'MiSans' },
+    splitLine: { show: true, lineStyle: { color: MUTED, opacity: .3, type: 'solid', width: 1 } },
+  };
+
+  let option;
+  if (type === 'pie') {
+    const palette = [A1, A2, '#F472B6', '#FBBF24', '#34D399', '#60A5FA', '#C084FC'];
+    option = {
+      animation: false,
+      backgroundColor: 'transparent',
+      tooltip: { show: false },
+      series: [{
+        type: 'pie',
+        radius: ['38%', '66%'],
+        center: ['50%', '52%'],
+        startAngle: 90,
+        avoidLabelOverlap: true,
+        itemStyle: { borderWidth: 3, borderColor: 'transparent' },
+        label: {
+          show: true, color: FG, fontSize: 17, fontFamily: 'MiSans', fontWeight: 600,
+          formatter: p => `${p.name}\n${p.value}${data.unit ? ' ' + data.unit : ''}`,
+          lineHeight: 24,
+        },
+        labelLine: { length: 14, length2: 18, lineStyle: { color: BORDER } },
+        data: series.map((s, i) => ({
+          name: s.label, value: 0,
+          itemStyle: { color: palette[i % palette.length] },
+        })),
+      }],
+    };
+  } else {
+    option = {
+      animation: false,
+      backgroundColor: 'transparent',
+      grid: { left: 58, right: 34, top: 74, bottom: 54, containLabel: false },
+      xAxis: Object.assign({ type: 'category', data: series.map(s => s.label), boundaryGap: type === 'bar' }, axisCommon, {
+        splitLine: { show: false },
+        axisLabel: { color: MUTED, fontSize: 16, fontFamily: 'MiSans', fontWeight: 600 },
+      }),
+      yAxis: Object.assign({ type: 'value', max: maxVal, min: 0 }, axisCommon),
+      series: [type === 'line' || type === 'area' ? {
+        type: 'line',
+        smooth: 0.35,
+        symbol: 'circle',
+        symbolSize: 11,
+        showSymbol: true,
+        clip: false,
+        lineStyle: { width: 5, color: A1, shadowColor: A1, shadowBlur: 16 },
+        itemStyle: { color: A1, borderColor: '#fff', borderWidth: 2 },
+        areaStyle: type === 'area' ? {
+          color: {
+            type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: A1 + '66' },
+              { offset: 1, color: A2 + '00' },
+            ],
+          },
+        } : undefined,
+        label: {
+          show: true, position: 'top', color: FG, fontSize: 17,
+          fontFamily: 'MiSans', fontWeight: 700,
+          formatter: p => fmt(series[p.dataIndex], p.value),
+        },
+        data: series.map(() => 0),
+      } : {
+        type: 'bar',
+        barWidth: '46%',
+        itemStyle: {
+          borderRadius: [8, 8, 3, 3],
+          color: {
+            type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [{ offset: 0, color: A1 }, { offset: 1, color: A2 }],
+          },
+        },
+        label: {
+          show: true, position: 'top', color: FG, fontSize: 18,
+          fontFamily: 'MiSans', fontWeight: 700,
+          formatter: p => fmt(series[p.dataIndex], p.value),
+        },
+        data: series.map(() => 0),
+      }],
+    };
+  }
+  chart.setOption(option, { notMerge: true, lazyUpdate: false });
+  chart.getZr().refreshImmediately();
+
+  // ---------- 时间轴 ----------
+  const start = 1.0, end = Math.max(start + .6, D - 1.0);
+  let times;
+  if (cues.length >= series.length) {
+    times = cues.slice(0, series.length).map(c => Math.min(Math.max(c.start, start), end));
+    for (let i = 1; i < times.length; i++) times[i] = Math.max(times[i], times[i - 1] + .35);
+  } else {
+    const n = series.length;
+    times = series.map((_, i) => start + (end - start) * (n === 1 ? 0 : i / n));
+  }
+
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('.stage', { scale: 1.05, transformOrigin: '50% 46%' },
+    { scale: 1.01, duration: D, ease: 'power2.out' }, 0);
+  tl.fromTo('.head', { y: -24, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .1);
+  tl.fromTo('.panel', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'power2.out' }, .25);
+  tl.fromTo('.legend', { opacity: 0 }, { opacity: 1, duration: .5 }, .5);
+
+  // 数据增长：从第一个 cue 起长到最后一个 cue 结束，之后保持满值
+  const growStart = times[0] || start;
+  const growEnd = Math.max(growStart + .6, (times[times.length - 1] || end) + .5);
+
+  const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+
+  window.__seek = function (t) {
+    tl.seek(Math.max(0, Math.min(t, D)), false);
+
+    // 逐帧插值：ECharts 关掉 animation 后由这里喂进度，保证纯 t 函数
+    const p = easeOut((t - growStart) / (growEnd - growStart));
+    if (type === 'pie') {
+      const vals = series.map(s => +(s.value * p).toFixed(3));
+      chart.setOption({ series: [{ data: series.map((s, i) => ({ name: s.label, value: vals[i] })) }] },
+        { lazyUpdate: false });
+    } else {
+      const vals = series.map(s => +(s.value * p).toFixed(3));
+      chart.setOption({ series: [{ data: vals }] }, { lazyUpdate: false });
+    }
+    // 关键：立即刷新，否则 canvas 要等下一帧 rAF 才更新，截图会拿到旧画面
+    chart.getZr().refreshImmediately();
+
+    lgNodes.forEach((el, i) => {
+      const litEnd = i < times.length - 1 ? times[i + 1] - .08 : D;
+      el.classList.toggle('on', t >= times[i] && t < litEnd);
+    });
+  };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

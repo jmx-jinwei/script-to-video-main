@@ -1,0 +1,46 @@
+name: podcast
+resolution: 1080x1920
+voice: zh-CN-YunxiNeural
+rate: "-5%"
+pitch: "-2Hz"
+transition: fade
+transition_duration: 0.4
+tail_silence: 3
+crf: 20
+slides_source: directory
+narration: narration.txt
+callouts: callouts.json
+podcast:
+  layout: duo
+  gap_ms: 300
+  speakers:
+    A:
+      name: Xiaolan
+      accent: "#42A5F5"
+      voice: en-US-ChristopherNeural
+    B:
+      name: Xiaoju
+      accent: "#FF8A65"
+      voice: en-US-JennyNeural
+subtitles:
+  enabled: true
+  burn_in: true
+  preset: classic
+  position:
+    x: 0.5
+    "y": 0.42
+  width: 0.94
+  style:
+    size: 80
+    unsung_color: "#6B7686"
+  bilingual: true
+  bilingual_lang: zh
+  bilingual_position:
+    x: 0.5
+    "y": 0.955
+  bilingual_size: 62
+  bilingual_width: 0.94
+  max_lines: null
+  karaoke: true
+  bilingual_max_lines: 2
+background_music: lofi

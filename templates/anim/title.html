@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · title</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--s2v-bg)}
+  body{font-family:"MiSans","Microsoft YaHei","PingFang SC",sans-serif;color:var(--s2v-fg)}
+  :root{--a1:#22D3EE;--a2:#A78BFA}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(120vmax 80vmax at 88% -12%, var(--s2v-bgA), transparent 60%),
+    radial-gradient(90vmax 70vmax at -8% 112%, var(--s2v-bgB), transparent 60%),var(--s2v-bg)}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(var(--s2v-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--s2v-grid) 1px,transparent 1px);
+    background-size:7vmin 7vmin;
+    -webkit-mask-image:radial-gradient(120% 100% at 50% 40%,#000 55%,transparent 100%)}
+  .blob{position:absolute;border-radius:50%;filter:blur(9vmin);opacity:.45}
+  .b1{width:46vmin;height:46vmin;right:6vmin;top:-10vmin;background:var(--a2)}
+  .b2{width:38vmin;height:38vmin;left:-8vmin;bottom:-6vmin;background:var(--a1)}
+  .wrap{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;
+    padding:0 9vmin;gap:3.6vmin}
+  .kicker{align-self:flex-start;display:flex;align-items:center;gap:1.4vmin;
+    font-size:2.2vmin;letter-spacing:.4em;color:var(--s2v-muted);text-transform:uppercase}
+  .kicker .dot{width:1.2vmin;height:1.2vmin;border-radius:50%;
+    background:linear-gradient(90deg,var(--a1),var(--a2));
+    box-shadow:0 0 2vmin var(--a1)}
+  .kicker .bar{width:6vmin;height:1px;background:linear-gradient(90deg,var(--a1),transparent)}
+  .title{font-size:11vmin;font-weight:900;line-height:1.18;letter-spacing:.02em;max-width:82vw}
+  .title .ch{display:inline-block;will-change:transform}
+  .title .hl{background:linear-gradient(92deg,var(--a1),var(--a2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .subtitle{font-size:3.2vmin;color:var(--s2v-muted);line-height:1.6;max-width:70vw}
+  .rule{width:16vmin;height:.8vmin;border-radius:1vmin;
+    background:linear-gradient(90deg,var(--a1),var(--a2));box-shadow:0 0 3vmin var(--a1)}
+  .idx{position:absolute;right:6vmin;bottom:5vmin;font-size:2.4vmin;color:var(--s2v-muted);letter-spacing:.3em}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="grid"></div>
+  <div class="blob b1" id="b1"></div>
+  <div class="blob b2" id="b2"></div>
+  <div class="wrap">
+    <div class="kicker" id="kicker"><span class="dot"></span><span id="kickerText">TUTORIAL</span><span class="bar"></span></div>
+    <div class="title" id="title"></div>
+    <div class="rule" id="rule"></div>
+    <div class="subtitle" id="subtitle"></div>
+  </div>
+  <div class="idx" id="idx">ANIM</div>
+</div>
+<script>
+window.__buildAnim = function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, A.duration || 6);
+  const data = A.data || {};
+  const t = data.theme || {};
+  if (t.a1) document.documentElement.style.setProperty('--a1', t.a1);
+  if (t.a2) document.documentElement.style.setProperty('--a2', t.a2);
+
+  document.getElementById('kickerText').textContent = data.kicker || '知识动画';
+  document.getElementById('subtitle').textContent = data.subtitle || '';
+  document.getElementById('idx').textContent = data.index || 'OPEN';
+
+  // 标题按字符拆分；被 *…* 包住的部分做渐变高亮
+  const titleEl = document.getElementById('title');
+  const raw = String(data.title || '标题');
+  const segs = [];
+  const re = /\*([^*]+)\*/g;
+  let last = 0, m;
+  while ((m = re.exec(raw))) {
+    if (m.index > last) segs.push({ text: raw.slice(last, m.index), hl: false });
+    segs.push({ text: m[1], hl: true });
+    last = re.lastIndex;
+  }
+  if (last < raw.length) segs.push({ text: raw.slice(last), hl: false });
+  const chars = [];
+  segs.forEach(sg => {
+    [...sg.text].forEach(ch => {
+      const sp = document.createElement('span');
+      sp.className = 'ch' + (sg.hl ? ' hl' : '');
+      sp.textContent = ch;
+      titleEl.appendChild(sp);
+      chars.push(sp);
+    });
+  });
+
+  const tl = gsap.timeline({ paused: true });
+
+  // 镜头微动：开场轻推近 + 整页缓慢漂移（死帧克星，任何 t 都在运动）
+  tl.fromTo('.stage', { scale: 1.07, transformOrigin: '50% 42%' },
+    { scale: 1.015, duration: D, ease: 'power2.out' }, 0);
+  // 背景光斑整页漂移（全程匀速运动，任何 t 均有位移）
+  tl.fromTo('#b1', { x: 0, y: 0 }, { x: '-7vmin', y: '6vmin', duration: D, ease: 'none' }, 0);
+  tl.fromTo('#b2', { x: 0, y: 0 }, { x: '9vmin', y: '-7vmin', duration: D, ease: 'none' }, 0);
+
+  tl.fromTo('#kicker', { y: -26, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: 'expo.out' }, .1);
+  tl.fromTo(chars,
+    { y: 60, opacity: 0, rotate: 4 },
+    { y: 0, opacity: 1, rotate: 0, duration: .7, ease: 'back.out(1.6)', stagger: .045 },
+    .25);
+  tl.fromTo('#rule', { scaleX: 0, transformOrigin: 'left center' },
+    { scaleX: 1, duration: .6, ease: 'power2.out' }, .25 + Math.min(chars.length * .045, .9));
+  tl.fromTo('#subtitle', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .55);
+  tl.fromTo('#idx', { opacity: 0 }, { opacity: .85, duration: .8 }, .8);
+
+  window.__seek = function (t) { tl.seek(Math.max(0, Math.min(t, D)), false); };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

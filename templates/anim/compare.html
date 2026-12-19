@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · compare</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--s2v-bg)}
+  body{font-family:"MiSans","Microsoft YaHei","PingFang SC",sans-serif;color:var(--s2v-fg)}
+  :root{--a1:#22D3EE;--a2:#A78BFA;--b1:#F97316;--b2:#FB7185}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(110vmax 75vmax at 90% -10%, var(--s2v-bgA), transparent 60%),
+    radial-gradient(85vmax 65vmax at -10% 110%, var(--s2v-bgB), transparent 60%),var(--s2v-bg)}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(var(--s2v-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--s2v-grid) 1px,transparent 1px);
+    background-size:7vmin 7vmin;
+    -webkit-mask-image:radial-gradient(120% 100% at 50% 40%,#000 55%,transparent 100%)}
+  .wrap{position:relative;height:100%;display:flex;flex-direction:column;
+    justify-content:center;padding:7vmin 8vmin 13vmin;gap:4.5vmin}
+  .head{display:flex;flex-direction:column;align-items:center;gap:1.6vmin}
+  .kicker{display:flex;align-items:center;gap:1.4vmin;font-size:2vmin;letter-spacing:.35em;color:var(--s2v-muted)}
+  .kicker .bar{width:5vmin;height:1px;background:linear-gradient(90deg,var(--a1),transparent)}
+  .title{font-size:5.6vmin;font-weight:900;text-align:center}
+  .duel{display:flex;gap:6vmin;align-items:stretch;position:relative}
+  .side{flex:1;display:flex;flex-direction:column;gap:2.2vmin;min-width:0}
+  .side .tag{align-self:center;font-size:3.4vmin;font-weight:900;padding:1.2vmin 4.6vmin;
+    border-radius:5vmin;position:relative;z-index:1}
+  .side.l .tag{background:linear-gradient(92deg,var(--a1),var(--a2));color:var(--s2v-onaccent);
+    box-shadow:0 0 4vmin color-mix(in srgb, var(--a1) 8%, transparent)}
+  .side.r .tag{background:linear-gradient(92deg,var(--b1),var(--b2));color:var(--s2v-onaccent);
+    box-shadow:0 0 4vmin rgba(249,115,22,.3)}
+  .pt{display:flex;align-items:center;gap:1.8vmin;
+    background:var(--s2v-card);border:1px solid var(--s2v-border);
+    border-radius:1.6vmin;padding:2vmin 2.6vmin;font-size:2.9vmin;font-weight:600}
+  .side.l .pt{border-left:1vmin solid var(--a1)}
+  .side.r .pt{border-left:1vmin solid var(--b1)}
+  .pt .ic{flex:none;width:3.4vmin;height:3.4vmin;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;font-size:2.1vmin;font-weight:900;color:var(--s2v-onaccent)}
+  .side.l .pt .ic{background:var(--a1)}
+  .side.r .pt .ic{background:var(--b1)}
+  .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
+    width:9.5vmin;height:9.5vmin;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:3.2vmin;font-weight:900;color:var(--s2v-fg);
+    background:var(--s2v-card2);border:2px solid var(--s2v-border);
+    box-shadow:0 0 5vmin rgba(10,15,30,.9)}
+  @media (max-aspect-ratio: 4/5){
+    .duel{flex-direction:column;gap:3vmin}
+    .vs{top:50%}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="grid"></div>
+  <div class="wrap">
+    <div class="head">
+      <div class="kicker" id="kicker"><span class="bar"></span><span id="kickerText">方案对比</span></div>
+      <div class="title" id="title"></div>
+    </div>
+    <div class="duel">
+      <div class="side l" id="sideL"><div class="tag" id="tagL"></div></div>
+      <div class="vs" id="vs">VS</div>
+      <div class="side r" id="sideR"><div class="tag" id="tagR"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+window.__buildAnim = function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, A.duration || 6);
+  const data = A.data || {};
+  const cues = A.cues || [];
+  const t = data.theme || {};
+  if (t.a1) document.documentElement.style.setProperty('--a1', t.a1);
+  if (t.a2) document.documentElement.style.setProperty('--a2', t.a2);
+
+  document.getElementById('kickerText').textContent = data.kicker || '方案对比';
+  document.getElementById('title').textContent = data.title || '';
+  document.getElementById('tagL').textContent = (data.left && data.left.label) || '方案 A';
+  document.getElementById('tagR').textContent = (data.right && data.right.label) || '方案 B';
+
+  const lPts = ((data.left && data.left.points) || []).slice(0, 4);
+  const rPts = ((data.right && data.right.points) || []).slice(0, 4);
+  const mk = (sideEl, pts, sym) => pts.map(txt => {
+    const el = document.createElement('div');
+    el.className = 'pt';
+    const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = sym;
+    el.appendChild(ic); el.appendChild(document.createTextNode(txt));
+    sideEl.appendChild(el);
+    return el;
+  });
+  const leftNodes = mk(document.getElementById('sideL'), lPts, '✓');
+  const rightNodes = mk(document.getElementById('sideR'), rPts, '✓');
+
+  // 节奏：先左栏逐条，再右栏逐条；有 cue 时左栏条目吃前半句 cue
+  const start = 1.0, end = Math.max(start + .5, D - 1.0);
+  const total = leftNodes.length + rightNodes.length || 1;
+  const cueTimes = cues.slice(0, total).map(c => c.start);
+  let k = 0;
+  const tL = leftNodes.map((_, i) => {
+    const tt = cueTimes.length >= total ? cueTimes[k++] : start + (end - start) * (k++ / total);
+    return Math.min(Math.max(tt, start), end);
+  });
+  const tR = rightNodes.map((_, i) => {
+    const tt = cueTimes.length >= total ? cueTimes[k++] : start + (end - start) * (k / total);
+    return Math.min(Math.max(tt, tL[tL.length - 1] + .35), end);
+  });
+
+  const tl = gsap.timeline({ paused: true });
+
+  // 镜头微动：开场轻推近 + 整页缓慢漂移（死帧克星，任何 t 都在运动）
+  tl.fromTo('.stage', { scale: 1.07, transformOrigin: '50% 42%' },
+    { scale: 1.015, duration: D, ease: 'power2.out' }, 0);
+  tl.fromTo('.head', { y: -28, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .15);
+  tl.fromTo('#tagL', { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: .55, ease: 'expo.out' }, .5);
+  tl.fromTo('#tagR', { x: 60, opacity: 0 }, { x: 0, opacity: 1, duration: .55, ease: 'expo.out' }, .62);
+  tl.fromTo('#vs', { scale: 0, rotate: -30 },
+    { scale: 1, rotate: 0, duration: .5, ease: 'back.out(2.4)' }, .85);
+  leftNodes.forEach((el, i) => {
+    tl.fromTo(el, { x: 150, opacity: 0 }, { x: 0, opacity: 1, duration: .5, ease: 'back.out(1.2)' }, tL[i]);
+    tl.to(el, { y: '+=0.5', duration: 2.3 + i * 0.29, yoyo: true, repeat: -1, ease: 'sine.inOut' }, '>');
+  });
+  rightNodes.forEach((el, i) => {
+    tl.fromTo(el, { x: -150, opacity: 0 }, { x: 0, opacity: 1, duration: .5, ease: 'back.out(1.2)' }, tR[i]);
+    tl.to(el, { y: '+=0.5', duration: 2.4 + i * 0.26, yoyo: true, repeat: -1, ease: 'sine.inOut' }, '>');
+  });
+
+  window.__seek = function (t) { tl.seek(Math.max(0, Math.min(t, D)), false); };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

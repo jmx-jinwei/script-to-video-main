@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PPT / 图片 → 讲解视频</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">▶</span>
+        <div>
+          <h1>讲解视频生成器</h1>
+          <p>上传 PPT 自动转为图片 · 逐页撰写讲解词 · 可选 AI 一键生成 · 合成配音视频</p>
+        </div>
+      </div>
+      <button type="button" class="btn-secondary settings-btn" id="open-settings" title="管理自定义模型">⚙ 设置</button>
+    </header>
+
+    <div id="dep-banner" class="dep-banner hidden"></div>
+
+    <!-- ═══════════ 视图 1：上传 ═══════════ -->
+    <section id="view-upload">
+      <main class="layout">
+        <form id="upload-form" class="panel form-panel">
+          <section class="section">
+            <h2>1. 上传素材</h2>
+            <div class="type-tabs">
+              <label class="type-tab">
+                <input type="radio" name="inputType" value="ppt" checked>
+                <span>PPT 文件</span>
+              </label>
+              <label class="type-tab">
+                <input type="radio" name="inputType" value="images">
+                <span>图片文件夹</span>
+              </label>
+              <label class="type-tab">
+                <input type="radio" name="inputType" value="ai-images">
+                <span>AI 配图（无需素材）</span>
+              </label>
+            </div>
+
+            <div id="drop-ppt" class="dropzone">
+              <input type="file" id="pptx-input" accept=".pptx" hidden>
+              <div class="dropzone-inner">
+                <div class="dropzone-icon">📊</div>
+                <p>拖拽 PPT 到此处，或 <button type="button" class="link-btn" id="pick-ppt">选择文件</button></p>
+                <p class="hint">支持 .pptx 格式，转换为图片约需 10–60 秒</p>
+              </div>
+              <div class="file-list" id="ppt-file-list"></div>
+            </div>
+
+            <div id="drop-images" class="dropzone hidden">
+              <input type="file" id="images-input" accept="image/*" multiple hidden>
+              <div class="dropzone-inner">
+                <div class="dropzone-icon">🖼️</div>
+                <p>拖拽多张图片到此处，或 <button type="button" class="link-btn" id="pick-images">选择图片</button></p>
+                <p class="hint">PNG / JPG / WebP · 最多 50 张，共 200 MB · 可分批添加并调整顺序</p>
+              </div>
+              <div class="file-list" id="images-file-list"></div>
+            </div>
+
+            <div id="ai-images-fields" class="hidden">
+              <div class="grid-2">
+                <label class="field">
+                  <span>视频主题</span>
+                  <input type="text" id="ai-images-topic" placeholder="例如：Why open-source TTS is good enough now" maxlength="120">
+                </label>
+                <label class="field">
+                  <span>页数</span>
+                  <input type="number" id="ai-images-page-count" value="6" min="1" max="20">
+                </label>
+              </div>
+              <p class="hint">创建后每页是一张占位图：填写或 AI 生成讲解词，再在编辑台点「AI 全部配图」，按讲稿逐页生成画面并替换占位图。配图默认走免费通道（配置 SILICONFLOW_API_KEY 用硅基流动，否则 Pollinations 无需 Key）。</p>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2>2. 项目名称</h2>
+            <label class="field">
+              <span>名称（可选，用作视频文件名）</span>
+              <input type="text" id="project-name" placeholder="默认取文件名" maxlength="60">
+            </label>
+          </section>
+
+          <section class="section">
+            <h2>3. 选择生成方式</h2>
+            <div class="grid-2">
+              <label class="field">
+                <span>AI 模型（一键生成用）</span>
+                <select id="auto-provider"></select>
+              </label>
+              <label class="field">
+                <span>讲解词风格</span>
+                <select id="auto-style"></select>
+              </label>
+            </div>
+            <div class="submit-row">
+              <button type="button" class="btn-primary" id="submit-auto">🚀 AI 一键生成视频</button>
+              <button type="button" class="btn-secondary" id="submit-edit">上传并进入编辑台</button>
+            </div>
+            <p class="hint">一键生成：AI 自动写好全部讲解词并直接合成出片，之后仍可进编辑台修改重做；进编辑台：逐页手动撰写，不依赖 AI。</p>
+          </section>
+        </form>
+
+        <aside class="panel status-panel">
+          <div class="status-panel-header">
+            <h2>使用流程</h2>
+          </div>
+          <div class="idle-state">
+            <div class="idle-icon">🎬</div>
+            <ol class="tips">
+              <li><strong>上传</strong>PPT 或图片，自动转为幻灯片图片</li>
+              <li><strong>逐页撰写讲解词</strong>——手动输入，或点「AI 一键生成」填充后修改</li>
+              <li><strong>试听</strong>：每页可单独试听配音效果</li>
+              <li><strong>合成</strong>：选好音色 / 转场 / 背景音乐，一键出片</li>
+            </ol>
+            <ul class="tips" style="margin-top:16px">
+              <li><strong>PPT 文件</strong>推荐配小米 / DeepSeek（读文字生成讲解词）</li>
+              <li><strong>图片</strong>需要 OpenAI / Claude（看图生成讲解词）</li>
+              <li>草稿自动保存，可关闭页面后从「最近项目」继续编辑</li>
+              <li>合成约 3–10 分钟，进行中请勿关闭后端窗口</li>
+            </ul>
+          </div>
+        </aside>
+      </main>
+
+      <section class="panel history-section">
+        <h2>最近项目</h2>
+        <p class="history-hint">点击任意项目可回到编辑台继续撰写或重新合成</p>
+        <div id="recent-projects" class="recent-jobs">
+          <p class="history-empty">暂无项目</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ═══════════ 视图 2：编辑台 ═══════════ -->
+    <section id="view-editor" class="hidden">
+      <div class="panel editor-header">
+        <button type="button" class="btn-back" id="editor-back">← 返回</button>
+        <input type="text" id="editor-name" class="editor-name" maxlength="60" placeholder="项目名称">
+        <span class="editor-meta" id="editor-meta"></span>
+        <span class="editor-save-state" id="editor-save-state"></span>
+        <button type="button" class="btn-secondary" id="save-draft">保存草稿</button>
+        <button type="button" class="btn-secondary" id="translate-all" title="把所有已填写讲稿翻译成英文配音稿（会覆盖中文原文）">🈯 全部转英文</button>
+        <button type="button" class="btn-secondary" id="gen-images-all" title="按每页讲解词生成 AI 配图并替换占位图（免费通道约每页 5–20 秒）">🎨 AI 全部配图</button>
+        <button type="button" class="btn-primary" id="gen-all" title="AI 生成所有页的讲解词并填充（会覆盖已填写内容）">✨ AI 一键生成全部</button>
+      </div>
+
+      <div class="panel ai-bar">
+        <span class="ai-bar-title">✨ AI 生成 <em>可选</em></span>
+        <label class="field inline">
+          <span>模型</span>
+          <select id="ai-provider"></select>
+        </label>
+        <label class="field inline">
+          <span>讲解风格</span>
+          <select id="ai-style"></select>
+        </label>
+        <label class="field inline">
+          <span>目标时长</span>
+          <select id="target-seconds">
+            <option value="0">不限</option>
+            <option value="30">约 30 秒</option>
+            <option value="45">约 45 秒</option>
+            <option value="60" selected>约 60 秒</option>
+            <option value="90">约 90 秒</option>
+          </select>
+        </label>
+        <span class="hint ai-bar-hint">模型与 API Key 统一在右上角「⚙ 设置」中管理；「AI 生成本页」只重新生成当前页，顶栏按钮生成全部页。目标时长按全片控制 AI 生成讲稿的篇幅。</span>
+      </div>
+
+      <div id="editor-preparing" class="panel editor-preparing hidden">
+        <h3>正在把素材转换为幻灯片图片…</h3>
+        <div class="progress-wrap">
+          <div class="progress-bar">
+            <div class="progress-fill" id="preparing-fill"></div>
+          </div>
+          <span class="progress-text" id="preparing-text">0%</span>
+        </div>
+        <p class="status-message" id="preparing-message">准备中…</p>
+        <p class="status-error hidden" id="preparing-error"></p>
+      </div>
+
+      <div class="editor-grid" id="editor-body">
+        <aside class="panel editor-slides">
+          <div class="editor-slides-head">幻灯片 <span class="hint" id="slide-count-label"></span></div>
+          <div id="slide-list" class="slide-list"></div>
+        </aside>
+
+        <main class="editor-main">
+          <div class="panel editor-edit">
+            <div class="editor-edit-grid">
+              <div class="editor-preview">
+                <img id="slide-preview" alt="幻灯片预览">
+                <div id="subs-overlay" hidden></div>
+              </div>
+              <div class="editor-script">
+                <div class="editor-script-head">
+                  <strong>本页讲解词</strong>
+                  <span class="hint" id="char-count">0 字</span>
+                </div>
+                <textarea id="script-input" placeholder="输入这一页的讲解词…（可先写中文，再点「中→英」；留空的页无法合成）"></textarea>
+                <div class="hint" id="zh-ref" hidden></div>
+                <div class="editor-script-actions">
+                  <button type="button" class="btn-secondary" id="gen-one">✨ AI 生成本页</button>
+                  <button type="button" class="btn-secondary" id="translate-one" title="把本页讲稿（中文）翻译成英文配音稿">🈯 中→英</button>
+                  <button type="button" class="btn-secondary" id="gen-images-one" title="按本页讲解词生成 AI 配图">🎨 配图本页</button>
+                  <button type="button" class="btn-secondary" id="preview-slide">🔊 试听本页</button>
+                  <span class="editor-nav">
+                    <button type="button" class="btn-secondary" id="prev-slide">← 上一页</button>
+                    <span class="page-ind" id="page-ind">1 / 1</span>
+                    <button type="button" class="btn-secondary" id="next-slide">下一页 →</button>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel editor-settings">
+            <h3>配音与转场</h3>
+            <div class="grid-3">
+              <label class="field">
+                <span>音源</span>
+                <select id="voice-provider"></select>
+              </label>
+              <label class="field">
+                <span>配音音色</span>
+                <div class="input-row">
+                  <select id="voice"></select>
+                  <button type="button" class="btn-secondary" id="preview-voice">试听</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>语速</span>
+                <select id="rate"></select>
+                <select id="kokoro-speed" class="hidden"></select>
+              </label>
+              <label class="field">
+                <span>翻页转场</span>
+                <select id="transition"></select>
+              </label>
+              <label class="field">
+                <span>画面动效</span>
+                <select id="kenburns">
+                  <option value="1">Ken Burns 缓推缓拉（推荐）</option>
+                  <option value="0">静态画面</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>分辨率</span>
+                <select id="resolution">
+                  <option value="1920x1080">1920 × 1080（横屏 16:9）</option>
+                  <option value="1080x1920">1080 × 1920（抖音竖屏 9:16）</option>
+                  <option value="1680x1050">1680 × 1050</option>
+                  <option value="1280x720">1280 × 720</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>背景音乐</span>
+                <select id="music"></select>
+              </label>
+              <label class="field">
+                <span>音乐音量 <span class="hint" id="music-volume-label">10%</span></span>
+                <input type="range" id="music-volume" min="0" max="40" step="1" value="10">
+              </label>
+            </div>
+          </div>
+
+          <div class="panel editor-settings" id="subs-panel">
+            <h3>字幕 <label class="subs-toggle"><input type="checkbox" id="subs-enabled"> 添加字幕</label></h3>
+            <div id="subs-fields" class="grid-3">
+              <label class="field">
+                <span>字幕样式</span>
+                <select id="subs-preset"></select>
+              </label>
+              <label class="field">
+                <span>字体</span>
+                <select id="subs-font"></select>
+              </label>
+              <label class="field">
+                <span>字号 <span class="hint" id="subs-size-label">56</span></span>
+                <input type="range" id="subs-size" min="24" max="96" step="2" value="56">
+              </label>
+              <label class="field">
+                <span>区域宽度 <span class="hint" id="subs-width-label">80%</span></span>
+                <input type="range" id="subs-width" min="30" max="100" step="5" value="80">
+              </label>
+              <label class="field">
+                <span>文字颜色</span>
+                <input type="color" id="subs-color" value="#FFFFFF">
+              </label>
+              <label class="field">
+                <span>描边颜色</span>
+                <input type="color" id="subs-outline-color" value="#000000">
+              </label>
+              <label class="field">
+                <span>描边宽度 <span class="hint" id="subs-outline-label">2</span></span>
+                <input type="range" id="subs-outline" min="0" max="6" step="1" value="2">
+              </label>
+              <label class="field">
+                <span>底框</span>
+                <select id="subs-bg">
+                  <option value="none">无（描边）</option>
+                  <option value="box">半透明底框</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>加粗</span>
+                <select id="subs-bold">
+                  <option value="1">加粗（推荐）</option>
+                  <option value="0">常规</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="subs-hint">💡 拖动字幕调整位置 · 悬停显示限定区域 · 试听时字幕逐句同步</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel editor-render">
+            <div class="editor-render-row">
+              <button type="button" class="btn-primary" id="render-btn">开始合成视频</button>
+              <span class="hint">合成前会自动保存草稿 · 每页都需要有讲解词</span>
+            </div>
+            <div id="render-progress" class="progress-wrap hidden">
+              <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+              </div>
+              <span class="progress-text" id="progress-text">0%</span>
+              <p class="status-message" id="status-message"></p>
+              <p class="status-error hidden" id="status-error"></p>
+            </div>
+            <div id="result-area" class="result-area hidden">
+              <video id="result-video" controls></video>
+              <p class="result-meta" id="result-meta"></p>
+              <div class="result-actions">
+                <button type="button" class="btn-download" id="download-btn">保存视频到本地</button>
+                <a id="download-link" class="btn-secondary-link" download>备用下载链接</a>
+                <span class="hint">不满意？改完讲解词点「重新合成视频」</span>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- ═══════════ 设置弹窗：自定义模型 ═══════════ -->
+    <div id="settings-modal" class="modal-overlay hidden">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>设置 · 自定义模型</h3>
+          <button type="button" class="file-btn danger" id="settings-close" title="关闭">✕</button>
+        </div>
+        <div class="modal-body">
+          <h4>我的模型</h4>
+          <div id="custom-provider-list"></div>
+
+          <form id="custom-provider-form" class="cp-form">
+            <input type="hidden" id="cp-id">
+            <div class="grid-2">
+              <label class="field">
+                <span>显示名称 *</span>
+                <input type="text" id="cp-label" placeholder="例如：硅基流动 GLM-4" maxlength="40">
+              </label>
+              <label class="field">
+                <span>模型名称 *</span>
+                <input type="text" id="cp-model" placeholder="例如：glm-4-plus" maxlength="80">
+              </label>
+            </div>
+            <label class="field">
+              <span>Base URL *（OpenAI 兼容接口）</span>
+              <input type="text" id="cp-base-url" placeholder="例如：https://api.siliconflow.cn/v1" maxlength="200">
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>API Key</span>
+                <input type="password" id="cp-api-key" placeholder="编辑时留空表示不修改" autocomplete="off">
+              </label>
+              <label class="field checkbox-field">
+                <span>能力</span>
+                <span class="checkbox-row">
+                  <input type="checkbox" id="cp-vision">
+                  <label for="cp-vision">支持看图生成（用于图片项目）</label>
+                </span>
+              </label>
+            </div>
+            <div class="cp-form-actions">
+              <button type="submit" class="btn-primary" id="cp-save">添加模型</button>
+              <button type="button" class="btn-secondary hidden" id="cp-cancel">取消编辑</button>
+            </div>
+          </form>
+
+          <h4>内置模型 · API Key</h4>
+          <div id="builtin-list"></div>
+          <p class="hint">在此保存的密钥以明文保存在本机工作目录的 config/settings.json，请勿共享该文件。内置模型也可通过 .env 配置，界面设置优先。</p>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      script-to-video · 上传出图 → 逐页编辑 → AI 可选 → 合成视频 · 请勿直接打开 HTML 文件
+    </footer>
+  </div>
+
+  <script src="/app.js?v=9"></script>
+</body>
+</html>

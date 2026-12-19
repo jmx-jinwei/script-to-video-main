@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · stat</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--s2v-bg)}
+  body{font-family:"MiSans","Microsoft YaHei","PingFang SC",sans-serif;color:var(--s2v-fg)}
+  :root{--a1:#22D3EE;--a2:#A78BFA}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(110vmax 75vmax at 90% -10%, var(--s2v-bgA), transparent 60%),
+    radial-gradient(85vmax 65vmax at -10% 110%, var(--s2v-bgB), transparent 60%),var(--s2v-bg)}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(var(--s2v-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--s2v-grid) 1px,transparent 1px);
+    background-size:7vmin 7vmin;
+    -webkit-mask-image:radial-gradient(120% 100% at 50% 40%,#000 55%,transparent 100%)}
+  .wrap{position:relative;height:100%;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2.2vmin}
+  .kicker{display:flex;align-items:center;gap:1.4vmin;font-size:2.2vmin;letter-spacing:.4em;color:var(--s2v-muted)}
+  .kicker .bar{width:5vmin;height:1px;background:linear-gradient(90deg,var(--a1),transparent)}
+  .ringbox{position:relative;width:58vmin;height:58vmin;margin-top:2vmin}
+  .ringbox svg{width:100%;height:100%;transform:rotate(-90deg);
+    filter:drop-shadow(0 0 3.5vmin rgba(34,211,238,.22))}
+  .track{fill:none;stroke:var(--s2v-border);stroke-width:14}
+  .prog{fill:none;stroke:url(#sgrad);stroke-width:14;stroke-linecap:round}
+  .center{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:1vmin}
+  .big{font-size:16vmin;font-weight:900;line-height:1;letter-spacing:-.01em;
+    background:linear-gradient(92deg,var(--a1),var(--a2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 6vmin rgba(34,211,238,.18);white-space:nowrap}
+  .big .suffix{font-size:.45em}
+  .label{font-size:3.2vmin;color:var(--s2v-fg);font-weight:700}
+  .caption{font-size:2.4vmin;color:var(--s2v-muted);max-width:70vw;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="grid"></div>
+  <div class="wrap">
+    <div class="kicker" id="kicker"><span class="bar"></span><span id="kickerText">关键数字</span></div>
+    <div class="ringbox">
+      <svg viewBox="0 0 200 200">
+        <defs>
+          <linearGradient id="sgrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#22D3EE" class="s1"/>
+            <stop offset="1" stop-color="#A78BFA" class="s2"/>
+          </linearGradient>
+        </defs>
+        <circle class="track" cx="100" cy="100" r="88"/>
+        <circle class="prog" id="prog" cx="100" cy="100" r="88"/>
+      </svg>
+      <div class="center">
+        <div class="big"><span id="num">0</span><span class="suffix" id="suffix"></span></div>
+        <div class="label" id="label"></div>
+      </div>
+    </div>
+    <div class="caption" id="caption"></div>
+  </div>
+</div>
+<script>
+window.__buildAnim = function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, A.duration || 6);
+  const data = A.data || {};
+  const t = data.theme || {};
+  if (t.a1) { document.documentElement.style.setProperty('--a1', t.a1); document.querySelector('.s1').setAttribute('stop-color', t.a1); }
+  if (t.a2) { document.documentElement.style.setProperty('--a2', t.a2); document.querySelector('.s2').setAttribute('stop-color', t.a2); }
+
+  document.getElementById('kickerText').textContent = data.kicker || '关键数字';
+  document.getElementById('label').textContent = data.label || '';
+  document.getElementById('caption').textContent = data.caption || '';
+  document.getElementById('suffix').textContent = data.suffix || '';
+
+  const target = Number(data.value) || 0;
+  const digits = data.digits != null ? Number(data.digits) : (Number.isInteger(target) ? 0 : 1);
+  const pct = Math.max(4, Math.min(100, Number(data.percent) || 100));
+
+  // 长数字自适应缩小：按"数字+后缀"字符数估算字号（圆环中心宽度约 58vmin）
+  const suffix = String(data.suffix || '');
+  const fitSize = () => {
+    const len = numEl.textContent.length + suffix.length;
+    const size = Math.min(16, Math.max(5, 62 / Math.max(4, len)));
+    numEl.parentElement.style.fontSize = size + 'vmin';
+  };
+
+  const R = 88, C = 2 * Math.PI * R;
+  const prog = document.getElementById('prog');
+  prog.style.strokeDasharray = String(C);
+  const numEl = document.getElementById('num');
+
+  const tl = gsap.timeline({ paused: true });
+
+  // 镜头微动：开场轻推近 + 整页缓慢漂移（死帧克星，任何 t 都在运动）
+  tl.fromTo('.stage', { scale: 1.07, transformOrigin: '50% 42%' },
+    { scale: 1.015, duration: D, ease: 'power2.out' }, 0);
+  const dur = Math.max(1.2, Math.min(2.2, D * .35));
+  tl.fromTo('#kicker', { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: 'expo.out' }, .1);
+  const cnt = { v: 0 };
+  tl.to(cnt, {
+    v: target, duration: dur, ease: 'power2.out',
+    onUpdate: () => {
+      numEl.textContent = cnt.v.toFixed(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      fitSize();
+    }
+  }, .25);
+  fitSize();
+  tl.fromTo(prog,
+    { strokeDashoffset: C },
+    { strokeDashoffset: C * (1 - pct / 100), duration: dur, ease: 'power2.out' }, .25);
+  tl.fromTo('.big', { scale: 1.07 }, { scale: 1, duration: .45, ease: 'back.out(2.2)' }, .25 + dur);
+  tl.fromTo('#label', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: 'expo.out' }, .95);
+  tl.fromTo('#caption', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .55, ease: 'expo.out' }, 1.15);
+
+  window.__seek = function (t) { tl.seek(Math.max(0, Math.min(t, D)), false); };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

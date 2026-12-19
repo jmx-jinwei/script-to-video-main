@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · sketch-stat</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#FAF7F0}
+  body{font-family:'LXGW WenKai','MiSans','Microsoft YaHei',sans-serif;color:#2B2B2B}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:#FAF7F0}
+  .paper{position:absolute;inset:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg,rgba(120,110,90,.032) 0 1px,transparent 1px 3px),
+      radial-gradient(125% 105% at 50% 38%,transparent 58%,rgba(120,105,80,.09) 100%)}
+  .cv{position:absolute;inset:0}
+
+  .kicker{position:absolute;left:8.2vw;top:9.4vh;font-size:2vmin;color:#9A9488;letter-spacing:.24em}
+  .title{position:absolute;left:8.1vw;top:12.2vh;font-size:4.8vmin;line-height:1.22;
+    text-shadow:0 0 .6px currentColor,0 0 .6px currentColor}
+  .title .hl{color:#F0973F}
+
+  /* 大数字：被"写"出来的 */
+  .bignum{position:absolute;font-size:19vmin;line-height:1;color:#2B2B2B;
+    white-space:nowrap;will-change:clip-path}
+  .bignum .u{font-size:.34em;color:#8A8478;margin-left:.12em}
+  .biglabel{position:absolute;font-size:2.5vmin;color:#5A5A5A}
+
+  /* 条形图（手绘长条） */
+  .barlabel{position:absolute;font-size:2.05vmin;color:#5A5A5A;white-space:nowrap}
+  .barval{position:absolute;font-size:2.1vmin;color:#2B2B2B;white-space:nowrap}
+
+  .caption{position:absolute;font-size:2.15vmin;color:#5A5A5A;line-height:1.5;max-width:46vw}
+  .verdict{position:absolute;font-size:2.1vmin;line-height:1.45;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:1.5vmin 2vmin}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="paper"></div>
+  <div class="cv" id="cv"></div>
+  <div class="kicker" id="kicker"></div>
+  <div class="title" id="title"></div>
+</div>
+<script>
+window.__buildAnim = async function () {
+  const A = window.__ANIM__ || {};
+  const HD = window.__HD, C = HD.C;
+  const D = Math.max(2.5, A.duration || 6);
+  const data = A.data || {};
+  const cues = A.cues || [];
+  const W = A.width || 1920, H = A.height || 1080;
+  const st = HD.stage(document.getElementById('cv'), W, H);
+  const stage = document.querySelector('.stage');
+  const drawIn = HD.drawIn;
+
+  // 真实纸纹（噪声纤维），跟 rough.js 的手抖线条是同一种"人手做的"气质
+  HD.paperTexture(stage, { opacity: 0.42, freq: 0.9, octaves: 4 });
+
+  // ---- 标题 ----
+  document.getElementById('kicker').textContent = data.kicker || '关键数字';
+  const titleEl = document.getElementById('title');
+  const raw = String(data.title || '');
+  const re = /\*([^*]+)\*/g;
+  let last = 0, m;
+  while ((m = re.exec(raw))) {
+    titleEl.appendChild(document.createTextNode(raw.slice(last, m.index)));
+    const hl = document.createElement('span');
+    hl.className = 'hl'; hl.textContent = m[1];
+    titleEl.appendChild(hl);
+    last = re.lastIndex;
+  }
+  if (last < raw.length) titleEl.appendChild(document.createTextNode(raw.slice(last)));
+
+  // ---- 数据 ----
+  const bars = (Array.isArray(data.bars) ? data.bars : []).slice(0, 4).map(b => ({
+    label: String((b && b.label) || ''),
+    value: Number((b && b.value) != null ? b.value : 0),
+    unit: String((b && b.unit) || ''),
+    state: (b && b.state) || '',
+  })).filter(b => b.label);
+  const bigValue = String(data.value != null ? data.value : '');
+  const bigUnit = String(data.unit || '');
+  const bigLabel = String(data.label || '');
+
+  // ---- 布局 ----
+  const marginX = W * 0.082;
+  const hasBars = bars.length > 0;
+  // 有条形图时：数字在左上，条形图在下方；否则数字居中放大
+  const bigX = hasBars ? marginX : W * 0.5;
+  const bigY = hasBars ? H * 0.30 : H * 0.42;
+  const bigSize = hasBars ? Math.round(H * 0.19) : Math.round(H * 0.26);
+
+  // ---- 大数字（手写显现） ----
+  const numEl = document.createElement('div');
+  numEl.className = 'bignum';
+  numEl.style.cssText = `left:${bigX}px;top:${bigY}px;font-size:${bigSize}px;` +
+    (hasBars ? '' : 'transform:translateX(-50%);');
+  numEl.innerHTML = bigValue + (bigUnit ? `<span class="u">${bigUnit}</span>` : '');
+  stage.appendChild(numEl);
+
+  // 数字的标签
+  let labelEl = null;
+  if (bigLabel) {
+    labelEl = document.createElement('div');
+    labelEl.className = 'biglabel';
+    labelEl.style.cssText = `left:${bigX}px;top:${bigY + bigSize * 1.12}px;` +
+      (hasBars ? '' : 'transform:translateX(-50%);text-align:center;');
+    labelEl.textContent = bigLabel;
+    stage.appendChild(labelEl);
+  }
+
+  // ---- 条形图（手绘长条） ----
+  const barShapes = [];
+  if (hasBars) {
+    const barTop = H * 0.55;
+    const barH = Math.max(26, H * 0.042);
+    const gap = H * 0.105;
+    const labelW = W * 0.15;
+    const trackX = marginX + labelW;
+    const trackW = W - marginX * 2 - labelW - W * 0.09;   // 右侧留出数值位
+    const maxV = Math.max.apply(null, bars.map(b => Math.abs(b.value)).concat([1]));
+
+    bars.forEach((b, i) => {
+      const y = barTop + i * gap;
+      // 标签
+      const lb = document.createElement('div');
+      lb.className = 'barlabel';
+      lb.style.cssText = `left:${marginX}px;top:${(y + barH * 0.5 - Math.round(H * 0.013))}px;`;
+      lb.textContent = b.label;
+      stage.appendChild(lb);
+
+      // 轨道（虚线，浅）
+      const track = HD.line(st, trackX, y + barH / 2, trackX + trackW, y + barH / 2,
+        { stroke: '#C9C2B2', strokeWidth: 1.4, roughness: 0.9 });
+      // 实际条（手绘长条）
+      const w = Math.max(H * 0.02, trackW * (Math.abs(b.value) / maxV));
+      const isBad = b.state === 'bad';
+      const bar = HD.box(st, trackX, y, w, barH, {
+        fill: isBad ? null : (b.state === 'good' ? C.teal : C.orange),
+        fillStyle: 'solid',
+        stroke: isBad ? C.red : (b.state === 'good' ? C.teal : C.orange),
+        strokeWidth: 2.2, roughness: 1.5, bowing: 1.2,
+      });
+      // 数值
+      const val = document.createElement('div');
+      val.className = 'barval';
+      val.style.cssText = `left:${trackX + w + 14}px;top:${y + barH * 0.5 - Math.round(H * 0.014)}px;`;
+      val.textContent = b.value + (b.unit || '');
+      stage.appendChild(val);
+
+      barShapes.push({ track, bar, val, lb, y, w, trackX });
+    });
+  }
+
+  // ---- 说明文字 ----
+  // 一页只留一个"落点"：有便利贴结论就不再显示 caption，
+  // 否则两句话挤在画面底部，既啰嗦又和字幕抢位置。
+  let capEl = null;
+  if (data.caption && !data.verdict) {
+    capEl = document.createElement('div');
+    capEl.className = 'caption';
+    // 有条形图 → 放在条形图下面；没有 → 放在大数字说明下面
+    const capTop = hasBars ? H * 0.762 : H * 0.775;
+    capEl.style.cssText = `left:${hasBars ? marginX : W * 0.5}px;top:${capTop}px;` +
+      (hasBars ? '' : 'transform:translateX(-50%);text-align:center;');
+    capEl.textContent = data.caption;
+    stage.appendChild(capEl);
+  }
+
+  // ---- 时间轴：数字先写，条形图随句子展开，结论最后 ----
+  const start = 0.15, end = Math.max(start + 1.2, D - 1.2);
+  let times = [];
+  if (cues.length) {
+    times = cues.map(c => Math.min(Math.max(c.start, start), end));
+  } else {
+    const total = 2 + bars.length;
+    times = Array.from({ length: total }, (_, i) => start + (end - start) * (i / Math.max(1, total - 1)));
+  }
+  const at = (i) => times[Math.min(i, times.length - 1)];
+
+  const tl = gsap.timeline({ paused: true });
+  HD.paperBreathe(tl, '.stage', D);
+
+  // 标题下划线 + 火花
+  const titleW = titleEl.getBoundingClientRect().width || W * 0.24;
+  const ulW = Math.min(titleW * 1.04, W * 0.5);
+  const ul = HD.underline(st, W * 0.081, H * 0.196, ulW, { stroke: C.orange, strokeWidth: 3.4 });
+  drawIn(tl, ul, 0.08, 0.42);
+  const spark = HD.doodle(st, 'spark', W * 0.081 + ulW + W * 0.032, H * 0.148,
+    Math.round(H * 0.056), { stroke: C.orange, strokeWidth: 2.6, rotate: 10 });
+  HD.popIn(tl, spark, 0.32, { from: 1.9, rotate: -26 });
+
+  // 大数字：手写显现（笔尖跟着走）
+  const numAt = at(0) - 0.05;
+  const writer = HD.writeOn(numEl, st, { at: numAt, dur: Math.min(1.5, (at(1) - at(0)) * 0.9 || 1.1), wobble: 6 });
+
+  // 条形图：随句子逐条画出
+  barShapes.forEach((b, i) => {
+    const bt = at(1 + i) - 0.12;
+    drawIn(tl, b.track, bt, 0.28);
+    drawIn(tl, b.bar, bt + 0.08, 0.5);
+    b.textAt = bt + 0.22;
+  });
+
+  // 结论便利贴（避开底部字幕区：字幕在 y=0.885，贴纸底边要留在 0.85 以上）
+  if (data.verdict) {
+    const nw = Math.min(W * 0.4, 540), nh = Math.max(92, H * 0.108);
+    const nx = (W - nw) / 2;
+    const ny = Math.min(H * 0.74, H - nh - H * 0.155);
+    const note = HD.sticky(stage, data.verdict, nx, ny,
+      { w: nw, h: nh, rotate: -1.4, font: Math.round(H * 0.0215) });
+    const noteAt = cues.length > 2 ? Math.min(D - 0.45, at(times.length - 1)) : Math.min(D - 0.45, at(1) + 1.0);
+    HD.stickIn(tl, note, noteAt);
+  }
+
+  // 分片字体就绪
+  if (document.fonts && document.fonts.load) {
+    const txt = (document.body.textContent || '手绘').slice(0, 1500);
+    try {
+      await document.fonts.load('16px "LXGW WenKai"', txt);
+      await document.fonts.ready;
+    } catch (e) {}
+  }
+
+  const fadeAt = (tt, s, d) => Math.max(0, Math.min(1, (tt - s) / d));
+
+  window.__seek = t => {
+    const tt = Math.max(0, Math.min(t, D));
+    tl.seek(tt, false);
+
+    // 数字的手写显现（纯函数，任意时刻可跳）
+    writer.update(tt);
+
+    // 数字标签 / 说明文字入场
+    if (labelEl) {
+      const p = fadeAt(tt, numAt + 0.5, 0.4);
+      labelEl.style.opacity = String(p);
+    }
+    if (capEl) {
+      const capAt = times.length > 2 ? at(2) : at(times.length - 1);
+      const p = fadeAt(tt, capAt, 0.42);
+      capEl.style.opacity = String(p);
+    }
+
+    // 条形图的标签/数值随条一起出
+    barShapes.forEach((b, i) => {
+      const p = fadeAt(tt, b.textAt, 0.32);
+      b.val.style.opacity = String(p);
+      b.lb.style.opacity = String(p);
+    });
+  };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

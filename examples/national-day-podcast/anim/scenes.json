@@ -1,0 +1,112 @@
+{
+  "title": "China's National Day",
+  "topic": "An English culture podcast that follows National Day from sunrise to city lights",
+  "pages": [
+    {
+      "template": "national-day",
+      "data": {
+        "scene": "morning",
+        "kicker": "AN ENGLISH CULTURE PODCAST",
+        "title": "A morning for *National Day*",
+        "subtitle": "Follow one red ribbon from sunrise to city lights",
+        "eyebrow": "OCTOBER 01",
+        "index": "01 / 08",
+        "theme": { "a1": "#F6C453", "a2": "#E6493D" }
+      },
+      "narration": "Picture October first at sunrise: warm light across a window, a little radio on the table, and a red flag waiting to be unfolded. Welcome to our English culture podcast. I'm Xiaolan. And I'm Xiaoju. Today, let's follow one National Day from a quiet morning to a city full of light."
+    },
+    {
+      "template": "national-day",
+      "data": {
+        "scene": "history",
+        "kicker": "A DATE TO REMEMBER",
+        "title": "October 1, *1949*",
+        "subtitle": "A calendar page becomes a shared memory",
+        "eyebrow": "BEIJING · 01 OCT",
+        "index": "02 / 08",
+        "theme": { "a1": "#F6C453", "a2": "#C83C35" }
+      },
+      "narration": "Now turn the calendar to October first, nineteen forty-nine. In Beijing, the founding of the People's Republic of China was announced on that day. Since then, the date has become a shared memory: a moment to remember where the country came from."
+    },
+    {
+      "template": "national-day",
+      "data": {
+        "scene": "flag",
+        "kicker": "A SYMBOL IN MOTION",
+        "title": "When the *red flag* catches the wind",
+        "subtitle": "Red brings energy. Gold adds warmth and hope.",
+        "eyebrow": "RED + GOLD",
+        "index": "03 / 08",
+        "theme": { "a1": "#F6C453", "a2": "#E6493D" }
+      },
+      "narration": "Watch the red flag catch the morning breeze. Its color brings energy, unity, and a feeling of movement. The golden stars add warmth and hope, like small lights inside a much bigger story. During the holiday, the flag leaves the wall and enters the streets, shop windows, and everyday conversations."
+    },
+    {
+      "template": "national-day",
+      "data": {
+        "scene": "family",
+        "kicker": "THE STORY COMES HOME",
+        "title": "History at the *family table*",
+        "subtitle": "Tea, old photos, and time together",
+        "eyebrow": "A SHARED MEAL",
+        "index": "04 / 08",
+        "theme": { "a1": "#F6C453", "a2": "#D65A43" }
+      },
+      "narration": "Back at home, history feels close: tea steam rises, plates gather on the table, and an old family photo opens a conversation. National Day is public, but it is also personal. A shared meal gives people time to remember, laugh, and sit together without rushing."
+    },
+    {
+      "template": "national-day",
+      "data": {
+        "scene": "travel",
+        "kicker": "THE GOLDEN WEEK JOURNEY",
+        "title": "A red ribbon across *China*",
+        "subtitle": "Trains, landmarks, and the road back home",
+        "eyebrow": "TRAVEL · VISIT · RETURN",
+        "index": "05 / 08",
+        "theme": { "a1": "#F6C453", "a2": "#CF4438" }
+      },
+      "narration": "Then the red ribbon travels from the dining table to the railway map. The holiday season is often called Golden Week because several days open up for travel, visits, and new memories. Some people cross the country to see landmarks. Others simply take a train home. Either way, the journey turns a national celebration into a very human story."
+    },
+    {
+      "template": "national-day",
+      "data": {
+        "scene": "city",
+        "kicker": "WHEN THE CITY GLOWS",
+        "title": "A celebration under *lantern light*",
+        "subtitle": "Many lives, briefly gathered in one atmosphere",
+        "eyebrow": "NIGHTFALL",
+        "index": "06 / 08",
+        "theme": { "a1": "#F6C453", "a2": "#E6493D" }
+      },
+      "narration": "As evening arrives, the city changes color. Lanterns glow, crowds gather, and fireworks sketch bright shapes above the rooftops. Red flags move through the streets like a shared heartbeat. This is the public side of National Day: many different lives, briefly gathered in one atmosphere of celebration."
+    },
+    {
+      "template": "national-day",
+      "data": {
+        "scene": "meaning",
+        "kicker": "THREE WORDS TO KEEP",
+        "title": "*Remember. Family. Future.*",
+        "subtitle": "The past gives roots; the present gives warmth; tomorrow stays open.",
+        "eyebrow": "A SIMPLE TAKEAWAY",
+        "index": "07 / 08",
+        "words": ["REMEMBER", "FAMILY", "FUTURE"],
+        "theme": { "a1": "#F6C453", "a2": "#D94B3F" }
+      },
+      "narration": "If we had to keep three words, they would be remember, family, and future. Remember the history that gives the day its meaning. Family is the warmth that makes the holiday feel close. And the future is the open road after the fireworks fade."
+    },
+    {
+      "template": "national-day",
+      "data": {
+        "scene": "outro",
+        "kicker": "BACK TO THE PODCAST DESK",
+        "title": "*Happy National Day*",
+        "subtitle": "A small English phrase for a very big story",
+        "eyebrow": "SEE YOU NEXT TIME",
+        "index": "08 / 08",
+        "cta": "Happy National Day · Golden Week",
+        "theme": { "a1": "#F6C453", "a2": "#E6493D" }
+      },
+      "narration": "And now we return to our little podcast desk, with the radio still playing and the red ribbon resting beside the microphone. If you are practicing English, try saying, “Happy National Day” and “Golden Week.” Thanks for listening. See you in the next story."
+    }
+  ]
+}

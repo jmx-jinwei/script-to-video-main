@@ -1,0 +1,77 @@
+{
+  "title": "动画讲解视频 3 步上手",
+  "topic": "动画讲解视频是怎么做出来的",
+  "pages": [
+    {
+      "template": "title",
+      "data": {
+        "kicker": "ANIM 教程",
+        "title": "*3 步*做出动画教学视频",
+        "subtitle": "话题进 · 成品视频出",
+        "index": "01"
+      },
+      "narration": "为什么短视频里的动画教学看起来毫不费力？秘密就是代码驱动动画。"
+    },
+    {
+      "template": "steps",
+      "data": {
+        "kicker": "上手路线",
+        "title": "三步就能上手",
+        "steps": [
+          { "title": "输入话题", "desc": "AI 生成分镜" },
+          { "title": "选模板", "desc": "九种动画页型" },
+          { "title": "一键构建", "desc": "TTS 加合成" }
+        ]
+      },
+      "narration": "三步就能上手。第一步，把要讲的主题告诉 AI，它自动生成每一页的分镜和口播稿。第二步，选一个动画模板。第三步，点一下构建。"
+    },
+    {
+      "template": "cards",
+      "data": {
+        "kicker": "模板库",
+        "title": "九种动画页型",
+        "cards": [
+          { "icon": "📋", "title": "要点列表", "desc": "逐条点亮" },
+          { "icon": "📊", "title": "柱状对比", "desc": "数字会生长" },
+          { "icon": "🔀", "title": "流程步骤", "desc": "箭头串联" },
+          { "icon": "⚔️", "title": "左右对比", "desc": "VS 决斗场" }
+        ]
+      },
+      "narration": "要点列表、柱状图、流程步骤、左右对比，一共九种。"
+    },
+    {
+      "template": "bullets",
+      "data": {
+        "kicker": "自动化",
+        "title": "点一下构建，然后呢？",
+        "items": ["TTS 逐句朗读", "动画跟着语音点亮", "自动合成加字幕"]
+      },
+      "narration": "点一下构建。TTS 逐句朗读，动画跟着语音逐条点亮，最后自动合成视频。"
+    },
+    {
+      "template": "code",
+      "data": {
+        "kicker": "渲染原理",
+        "title": "每一帧都是时间的函数",
+        "file": "render.js",
+        "lines": [
+          "for (let i = 0; i < frames; i++) {",
+          "  page.seek(i / fps);   // 时间的纯函数",
+          "  pipe(page.screenshot());",
+          "}"
+        ]
+      },
+      "narration": "渲染的原理很朴素。每一帧画面都是时间的纯函数，浏览器逐帧截图，FFmpeg 拼接成片。"
+    },
+    {
+      "template": "outro",
+      "data": {
+        "kicker": "总结",
+        "title": "学会了吗？",
+        "points": ["下期：口型同步", "虚拟主播"],
+        "cta": "关注不迷路"
+      },
+      "narration": "学会了吗？下期讲虚拟主播口型同步。关注不迷路。"
+    }
+  ]
+}

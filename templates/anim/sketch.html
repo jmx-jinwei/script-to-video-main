@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · sketch</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#FAF7F0}
+  body{font-family:'LXGW WenKai','MiSans','Microsoft YaHei',sans-serif;color:#2B2B2B}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:#FAF7F0}
+  /* 纸纹：极淡横纤维 + 四角压暗 */
+  .paper{position:absolute;inset:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg,rgba(120,110,90,.032) 0 1px,transparent 1px 3px),
+      radial-gradient(125% 105% at 50% 38%,transparent 58%,rgba(120,105,80,.09) 100%)}
+  .cv{position:absolute;inset:0}
+
+  .kicker{position:absolute;left:8.2vw;top:9.4vh;font-size:2vmin;color:#9A9488;letter-spacing:.24em}
+  .title{position:absolute;left:8.1vw;top:12.2vh;font-size:5.2vmin;line-height:1.22;
+    text-shadow:0 0 .6px currentColor,0 0 .6px currentColor}
+  .title .hl{color:#F0973F}
+
+  /* 机制条目：文字在框内居中，框本身不填充（排线会盖住字） */
+  .item{position:absolute;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;gap:.8vmin}
+  .item .lb{font-size:2.9vmin;line-height:1.2;
+    text-shadow:0 0 .5px currentColor}
+  .item .nt{font-size:1.9vmin;color:#5A5A5A;line-height:1.42;max-width:100%}
+  .item.bad .lb{color:#E8504F}
+  /* 焦点切换：当前在讲的那一项最实，其余退到背景 */
+  .item .lb{color:#2B2B2B}
+  .item .nt{color:#5A5A5A}
+  .item.dim .lb{color:#8A8478}
+  .item.dim .nt{color:#A8A29A}
+
+  /* 结论便利贴 */
+  .verdict{position:absolute;font-size:2.1vmin;line-height:1.45;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:1.5vmin 2vmin}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="paper"></div>
+  <div class="cv" id="cv"></div>
+  <div class="kicker" id="kicker"></div>
+  <div class="title" id="title"></div>
+</div>
+<script>
+window.__buildAnim = async function () {
+  const A = window.__ANIM__ || {};
+  const HD = window.__HD, C = HD.C;
+  const D = Math.max(2, A.duration || 6);
+  const data = A.data || {};
+  const cues = A.cues || [];
+  const W = A.width || 1920, H = A.height || 1080;
+  const st = HD.stage(document.getElementById('cv'), W, H);
+  const stage = document.querySelector('.stage');
+
+  // ---- 标题 ----
+  document.getElementById('kicker').textContent = data.kicker || '机制拆解';
+  const titleEl = document.getElementById('title');
+  const raw = String(data.title || '');
+  const re = /\*([^*]+)\*/g;
+  let last = 0, m;
+  while ((m = re.exec(raw))) {
+    titleEl.appendChild(document.createTextNode(raw.slice(last, m.index)));
+    const hl = document.createElement('span');
+    hl.className = 'hl'; hl.textContent = m[1];
+    titleEl.appendChild(hl);
+    last = re.lastIndex;
+  }
+  if (last < raw.length) titleEl.appendChild(document.createTextNode(raw.slice(last)));
+
+  // ---- 条目布局：按可用宽度均分，整组水平居中 ----
+  const items = (Array.isArray(data.items) ? data.items : []).slice(0, 4)
+    .map(it => ({
+      label: String(it.label || ''), note: String(it.note || ''),
+      state: it.state || '', doodle: String(it.doodle || ''),
+    }))
+    .filter(it => it.label);
+  if (!items.length) items.push({ label: '要点', note: '', state: '' });
+
+  const n = items.length;
+  const marginX = W * 0.082;
+  const avail = W - marginX * 2;
+  const arrowGap = Math.max(76, W * 0.058);          // 箭头占位
+  const boxW = Math.min((avail - arrowGap * (n - 1)) / n, W * 0.21);
+  const boxH = Math.min(H * 0.30, boxW * 0.84);
+  const totalW = boxW * n + arrowGap * (n - 1);
+  const startX = (W - totalW) / 2;
+  const cy = H * 0.50;
+
+  const els = [];
+  items.forEach((it, i) => {
+    const x = startX + i * (boxW + arrowGap);
+    const y = cy - boxH / 2;
+    const isBad = it.state === 'bad';
+
+    // 框：空填充，只画描边；异常态用红笔
+    const shape = HD.box(st, x, y, boxW, boxH, {
+      stroke: isBad ? C.red : '#3A3A3A',
+      strokeWidth: isBad ? 2.9 : 2.5,
+      fill: null,
+      // 大尺寸图形必须加大 roughness，否则 1.5 的抖动在大框上肉眼看不出来
+      roughness: isBad ? 2.3 : 1.9,
+      bowing: 1.15,
+    });
+
+    // 异常角标：右上角一小撮锯齿，像随手打的叉
+    let badge = null;
+    if (isBad) {
+      const bx = x + boxW - 16, by = y + 16;
+      badge = HD.strike(st, bx - 14, by - 14, bx + 14, by + 14, { stroke: C.red, strokeWidth: 3.2 });
+      const badge2 = HD.strike(st, bx + 14, by - 14, bx - 14, by + 14, { stroke: C.red, strokeWidth: 3.2 });
+      badge = { strokePaths: [...badge.strokePaths, ...badge2.strokePaths] };
+    }
+
+    const lb = document.createElement('div');
+    lb.className = 'item' + (isBad ? ' bad' : '');
+    lb.style.cssText = `left:${x}px;top:${y}px;width:${boxW}px;height:${boxH}px;padding:0 14px`;
+    lb.innerHTML = `<div class="lb">${it.label}</div>` +
+      (it.note ? `<div class="nt">${it.note}</div>` : '');
+    stage.appendChild(lb);
+
+    els.push({ shape, badge, el: lb, cx: x + boxW / 2, cy, x, y, isBad });
+  });
+
+  // ---- 箭头 ----
+  const arrows = [];
+  for (let i = 0; i < n - 1; i++) {
+    const x1 = els[i].x + boxW + 10;
+    const x2 = els[i + 1].x - 10;
+    arrows.push(HD.arrow(st, x1, cy, x2, cy, { strokeWidth: 2.2, head: 15 }));
+  }
+
+  // ---- 时间轴 ----
+  // 时序以"语音说到哪"为基准：元素要在语音到达前就画好，否则观众会觉得画面慢半拍
+  const start = 0.12;
+  const end = Math.max(start + 1.0, D - 1.2);
+  let times;
+  if (cues.length >= n) {
+    times = cues.slice(0, n).map(c => Math.min(Math.max(c.start, start), end));
+    for (let i = 1; i < times.length; i++) times[i] = Math.max(times[i], times[i - 1] + .35);
+  } else {
+    times = items.map((_, i) => start + (end - start) * (n === 1 ? 0 : i / n));
+  }
+  // 结论便利贴跟着第 n+1 句旁白走
+  const verdictCue = cues.length > n ? cues[n] : null;
+
+  const tl = gsap.timeline({ paused: true });
+  const drawIn = HD.drawIn;
+  HD.paperBreathe(tl, '.stage', D);
+
+  // 标题下的手绘横线
+  // 下划线长度跟随标题实际宽度，比标题略长一点，像顺手划的一道
+  const titleW = titleEl.getBoundingClientRect().width || W * 0.24;
+  const ulW = Math.min(titleW * 1.04, W * 0.5);
+  const ul = HD.underline(st, W * 0.081, H * 0.196, ulW, { stroke: C.orange, strokeWidth: 3.6 });
+  drawIn(tl, ul, 0.1, 0.45);
+
+  // 标题右侧随手点一颗火花：画面右上角立刻"活"了
+  const spark = HD.doodle(st, 'spark', W * 0.081 + ulW + W * 0.035, H * 0.148,
+    Math.round(H * 0.058), { stroke: C.orange, strokeWidth: 2.6, rotate: 10 });
+  HD.popIn(tl, spark, 0.34, { from: 1.9, rotate: -26, dur: .38 });
+
+  els.forEach((e, i) => {
+    // 提前 0.18s 起笔：语音落到这一句时框已基本画好，否则观众会觉得画面慢半拍
+    const at = Math.max(0.05, times[i] - 0.18);
+    drawIn(tl, e.shape, at, 0.42);
+    // 文字入场不交给 GSAP tween（flex 容器上会崩），手算成 t 的纯函数（见 __seek）
+    e.textAt = at + 0.2;
+    if (e.badge) drawIn(tl, e.badge, at + 0.46, 0.2);
+
+    // 涂鸦批注：异常项甩一个爆炸框，末项贴一颗星（强调"就是它"）
+    const isBad = e.isBad;
+    const doodleName = items[i].doodle || (isBad ? 'burst' : '');
+    if (doodleName) {
+      const dx = isBad ? e.cx : e.x + boxW - W * 0.012;
+      const dy = isBad ? e.cy : e.y + H * 0.014;
+      const dSize = isBad ? Math.max(boxW, boxH) * 1.46 : Math.round(H * 0.062);
+      const dd = HD.doodle(st, doodleName, dx, dy, dSize, {
+        stroke: isBad ? C.red : C.orange,
+        strokeWidth: isBad ? 2.2 : 2.8,
+        rotate: isBad ? 4 : -14,
+      });
+      if (isBad) drawIn(tl, dd, at + 0.34, 0.42);   // 爆炸框是"画"出来的
+      else HD.popIn(tl, dd, at + 0.5);              // 星标是"拍"上去的
+      e.doodleShape = dd;
+    }
+  });
+  arrows.forEach((a, i) => {
+    // 箭头必须在下一个框出现之前画完，否则会指向一片空白
+    const arrowAt = Math.max(times[i] + 0.5, times[i + 1] - 0.36);
+    drawIn(tl, a, arrowAt, 0.32);
+  });
+
+  // ---- 圈注：异常项优先，否则最后一项 ----
+  const badIdx = items.findIndex(it => it.state === 'bad');
+  const markIdx = badIdx >= 0 ? badIdx : n - 1;
+  const markAt = Math.min(D - 0.9, times[markIdx] + 0.62);
+  // 问题项已经甩了爆炸框，再叠圈注会糊成一团 —— 二选一
+  if (badIdx < 0) {
+    const tgt = els[markIdx];
+    const mark = HD.circleMark(st, tgt.cx, tgt.cy, boxW * 0.56, boxH * 0.58,
+      { stroke: C.orange, strokeWidth: 2.4 });
+    drawIn(tl, mark, markAt, 0.44);
+  }
+
+  // ---- 结论便利贴（避开字幕区，落在内容下方） ----
+  if (data.verdict) {
+    const nw = Math.min(W * 0.42, 560), nh = Math.max(96, H * 0.115);
+    // 上移，避开底部字幕区（字幕在 y=0.885）
+    const nx = (W - nw) / 2, ny = Math.min(H * 0.715, H - nh - H * 0.155);
+    const noteEl = HD.sticky(stage, data.verdict, nx, ny,
+      { w: nw, h: nh, rotate: -1.6, font: Math.round(H * 0.0225) });
+    const noteAt = verdictCue
+      ? Math.min(D - 0.45, verdictCue.start)
+      : Math.min(D - 0.45, markAt + 0.42);
+    HD.stickIn(tl, noteEl, noteAt);
+  }
+
+  // ---- 分片字体就绪 ----
+  if (document.fonts && document.fonts.load) {
+    const txt = (document.body.textContent || '手绘').slice(0, 1500);
+    try {
+      await document.fonts.load('16px "LXGW WenKai"', txt);
+      await document.fonts.ready;
+    } catch (e) {}
+  }
+
+  window.__seek = t => {
+    const tt = Math.max(0, Math.min(t, D));
+    tl.seek(tt, false);
+    // 文字入场：手算，不依赖 tween
+    // 当前在讲哪一项：让它最实，其余退淡 —— 长句讲解期间画面才有"焦点在移动"的感觉
+    let active = -1;
+    for (let i = 0; i < times.length; i++) {
+      if (tt >= times[i]) active = i;
+    }
+    if (verdictCue && tt >= verdictCue.start) active = -1;   // 讲结论时全部退淡
+
+    els.forEach((e, i) => {
+      const p = Math.max(0, Math.min(1, (tt - (e.textAt || 0)) / 0.3));
+      const isActive = active === i;
+      e.el.style.opacity = String(p);
+      // 当前项轻微放大 + 笔尖似的微抖，像有根手指点在那一格上
+      const sc = isActive ? 1.022 : 1;
+      e.el.style.transform = `translateY(${((1 - p) * 8).toFixed(2)}px) scale(${sc})`;
+      e.el.classList.toggle('dim', active !== -1 && active !== i);
+
+      const ink = isActive ? '#2B2B2B' : (active === -1 ? '#3A3A3A' : '#9A9488');
+      const jx = isActive ? Math.sin(tt * 26) * 0.7 : 0;
+      const jy = isActive ? Math.cos(tt * 23) * 0.5 : 0;
+      e.shape.g.setAttribute('transform',
+        `translate(${(e.cx + jx).toFixed(2)} ${(e.cy + jy).toFixed(2)}) scale(${isActive ? 1.008 : 1}) translate(${-e.cx} ${-e.cy})`);
+      e.shape.strokePaths.forEach(sp => {
+        sp.setAttribute('stroke', e.isBad ? '#E8504F' : ink);
+        sp.setAttribute('stroke-width', String(isActive ? 3.1 : (e.isBad ? 2.9 : 2.5)));
+      });
+    });
+  };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+appId: com.scripttovideo.studio
+productName: 讲解视频生成器
+copyright: script-to-video
+
+directories:
+  output: dist
+  buildResources: build
+
+# Electron 壳与后端分别放在 resources/app 和 resources/backend。
+asar: false
+
+files:
+  - main.js
+  - runtime.js
+  - package.json
+
+# 在 electron-builder 完成文件过滤后安装后端的生产依赖，保留 node_modules 原始结构。
+afterPack: ./after-pack.js
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 讲解视频生成器
+  artifactName: 讲解视频生成器-Setup-${version}.${ext}
+  deleteAppDataOnUninstall: false

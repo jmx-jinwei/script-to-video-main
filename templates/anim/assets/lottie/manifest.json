@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "canvas": [
+    200,
+    200
+  ],
+  "fps": 30,
+  "assets": [
+    {
+      "name": "icon-bulb",
+      "file": "icon-bulb.json",
+      "title": "灯泡",
+      "desc": "灯泡亮起 + 光线呼吸，适合\"核心洞察/原理揭示\"",
+      "tags": [
+        "洞察",
+        "想法",
+        "原理",
+        "启发"
+      ],
+      "tint": "mono",
+      "w": 200,
+      "h": 200,
+      "fps": 30,
+      "frames": 60,
+      "duration": 2,
+      "license": "CC0-1.0（本项目原创，可商用）"
+    },
+    {
+      "name": "icon-gear",
+      "file": "icon-gear.json",
+      "title": "齿轮",
+      "desc": "齿轮持续旋转，适合\"内部机制/工作流程\"",
+      "tags": [
+        "机制",
+        "运转",
+        "配置",
+        "系统"
+      ],
+      "tint": "mono",
+      "w": 200,
+      "h": 200,
+      "fps": 30,
+      "frames": 60,
+      "duration": 2,
+      "license": "CC0-1.0（本项目原创，可商用）"
+    },
+    {
+      "name": "icon-arrow-up",
+      "file": "icon-arrow-up.json",
+      "title": "上升箭头",
+      "desc": "箭头自下而上，适合\"提升/增长/优化效果\"",
+      "tags": [
+        "增长",
+        "提升",
+        "优化",
+        "趋势"
+      ],
+      "tint": "mono",
+      "w": 200,
+      "h": 200,
+      "fps": 30,
+      "frames": 45,
+      "duration": 1.5,
+      "license": "CC0-1.0（本项目原创，可商用）"
+    },
+    {
+      "name": "icon-check",
+      "file": "icon-check.json",
+      "title": "勾选",
+      "desc": "圆环 + 勾线绘制，适合\"结论/要点确认\"",
+      "tags": [
+        "完成",
+        "正确",
+        "要点",
+        "结论"
+      ],
+      "tint": "mono",
+      "w": 200,
+      "h": 200,
+      "fps": 30,
+      "frames": 40,
+      "duration": 1.33,
+      "license": "CC0-1.0（本项目原创，可商用）"
+    },
+    {
+      "name": "icon-flow",
+      "file": "icon-flow.json",
+      "title": "节点流动",
+      "desc": "三点两线依次点亮 + 光点流动，适合\"数据流/调用链\"",
+      "tags": [
+        "流程",
+        "链路",
+        "数据流",
+        "架构"
+      ],
+      "tint": "duotone",
+      "w": 200,
+      "h": 200,
+      "fps": 30,
+      "frames": 60,
+      "duration": 2,
+      "license": "CC0-1.0（本项目原创，可商用）"
+    }
+  ]
+}

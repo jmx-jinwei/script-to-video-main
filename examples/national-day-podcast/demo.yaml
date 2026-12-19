@@ -1,0 +1,55 @@
+name: national-day-podcast
+resolution: 1080x1920
+fps: 30
+voice_provider: edge-tts
+voice: en-US-AndrewMultilingualNeural
+rate: '-6%'
+pitch: '-1Hz'
+transition: smoothleft
+transition_duration: 0.55
+tail_silence: 2
+crf: 20
+
+# HTML 动画模式：每页由 templates/anim 逐帧渲染，再与双主持人音频合成
+animation: true
+anim_style: douyin
+anim_theme: national
+stage_card: false
+kenburns: false
+multi_shot: false
+sfx: true
+anim_sfx: true
+background_music: upbeat
+music_ducking: true
+loudnorm: true
+
+# 对话模式仍用于 TTS：A/B 每页交替说话，动画模式下不叠加头像
+podcast:
+  enabled: true
+  mode: duo
+  layout: duo
+  gap_ms: 240
+  speakers:
+    A:
+      name: Xiaolan
+      accent: '#FBBF24'
+      voice: en-US-AndrewMultilingualNeural
+    B:
+      name: Xiaoju
+      accent: '#FB7185'
+      voice: en-US-AvaMultilingualNeural
+
+subtitles:
+  enabled: true
+  burn_in: true
+  preset: classic
+  karaoke: true
+  position: { x: 0.5, y: 0.90 }
+  width: 0.90
+  max_chars_per_line: 32
+  max_lines: 3
+  fontsdir: '../../templates/anim/fonts'
+  style:
+    font: MiSans
+    size: 54
+  bilingual: false

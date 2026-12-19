@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · sketch-compare</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#FAF7F0}
+  body{font-family:'LXGW WenKai','MiSans','Microsoft YaHei',sans-serif;color:#2B2B2B}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:#FAF7F0}
+  .paper{position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(120,110,90,.032) 0 1px,transparent 1px 3px),
+      radial-gradient(125% 105% at 50% 38%,transparent 58%,rgba(120,105,80,.09) 100%)}
+  .cv{position:absolute;inset:0}
+
+  .kicker{position:absolute;left:6.2vw;top:8.6vh;font-size:2vmin;color:#9A9488;letter-spacing:.24em}
+  .title{position:absolute;left:6.1vw;top:11.4vh;font-size:4.9vmin;line-height:1.22;
+    text-shadow:0 0 .6px currentColor,0 0 .6px currentColor}
+  .title .hl{color:#F0973F}
+
+  /* 两栏 */
+  .side{position:absolute;display:flex;flex-direction:column;gap:1.5vmin}
+  .side .name{font-size:2.9vmin;line-height:1.2;
+    text-shadow:0 0 .5px currentColor}
+  .side .sub{font-size:1.8vmin;color:#8A8478;margin-top:-.6vmin}
+  .side .pt{display:flex;align-items:flex-start;gap:1.2vmin;font-size:2.05vmin;
+    line-height:1.45;color:#5A5A5A}
+  .side .pt i{flex:none;width:1.1vmin;height:1.1vmin;border-radius:50%;
+    margin-top:1vmin;background:#9A9488}
+  .side.dim{opacity:.55}
+
+  /* VS 标记 */
+  .vs{position:absolute;font-size:3.4vmin;color:#9A9488;letter-spacing:.12em;
+    transform:translate(-50%,-50%) rotate(-6deg)}
+
+  /* 结论 */
+  .verdict{position:absolute;font-size:2.15vmin;line-height:1.45;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:1.5vmin 2vmin}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="paper"></div>
+  <div class="cv" id="cv"></div>
+  <div class="kicker" id="kicker"></div>
+  <div class="title" id="title"></div>
+</div>
+<script>
+window.__buildAnim = async function () {
+  const A = window.__ANIM__ || {};
+  const HD = window.__HD, C = HD.C;
+  const D = Math.max(2.5, A.duration || 8);
+  const data = A.data || {};
+  const cues = A.cues || [];
+  const W = A.width || 1920, H = A.height || 1080;
+  const st = HD.stage(document.getElementById('cv'), W, H);
+  const stage = document.querySelector('.stage');
+  const drawIn = HD.drawIn;
+
+  // ---- 标题 ----
+  document.getElementById('kicker').textContent = data.kicker || '左右对比';
+  const titleEl = document.getElementById('title');
+  const raw = String(data.title || '');
+  const re = /\*([^*]+)\*/g;
+  let last = 0, m;
+  while ((m = re.exec(raw))) {
+    titleEl.appendChild(document.createTextNode(raw.slice(last, m.index)));
+    const hl = document.createElement('span');
+    hl.className = 'hl'; hl.textContent = m[1];
+    titleEl.appendChild(hl);
+    last = re.lastIndex;
+  }
+  if (last < raw.length) titleEl.appendChild(document.createTextNode(raw.slice(last)));
+
+  const side = (s, def) => ({
+    label: String((s && s.label) || def),
+    sub: String((s && s.sub) || ''),
+    points: (Array.isArray(s && s.points) ? s.points : []).slice(0, 3).map(String).filter(Boolean),
+    curve: (s && s.curve) || 'smooth',
+    state: (s && s.state) || '',
+  });
+  const L = side(data.left, '方案 A');
+  const R = side(data.right, '方案 B');
+
+  // ---- 版面 ----
+  const marginX = W * 0.062;
+  const colW = (W - marginX * 2) * 0.44;
+  const gapW = (W - marginX * 2) * 0.12;
+  const lx = marginX, rx = marginX + colW + gapW;
+  const topY = H * 0.275;
+
+  // ---- 曲线：震荡 vs 平稳（对比的核心，一眼看出差别） ----
+  const plotH = H * 0.155, plotW = colW;
+  function curvePts(kind, x0, y0) {
+    const n = 26, pts = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      let v;
+      if (kind === 'oscillate') v = Math.sin(u * Math.PI * 5.2) * Math.exp(-u * 1.15);
+      else if (kind === 'spike') v = u < 0.18 ? u / 0.18 : Math.exp(-(u - 0.18) * 5.5);
+      else v = 1 - Math.exp(-u * 3.2);          // smooth：平滑趋近
+      pts.push([x0 + plotW * u, y0 + plotH * (0.5 - v * 0.42)]);
+    }
+    return pts;
+  }
+
+  const lCurve = HD.curve(st, curvePts(L.curve, lx, topY), {
+    stroke: L.curve === 'oscillate' || L.state === 'bad' ? C.red : C.ink, strokeWidth: 3.2, roughness: 1.4,
+  });
+  const rCurve = HD.curve(st, curvePts(R.curve, rx, topY), {
+    stroke: R.state === 'bad' ? C.red : C.teal, strokeWidth: 3.2, roughness: 1.4,
+  });
+  // 基线
+  const lBase = HD.line(st, lx, topY + plotH * 0.5, lx + plotW, topY + plotH * 0.5,
+    { stroke: '#B0AA9C', strokeWidth: 1.6, roughness: 1 });
+  const rBase = HD.line(st, rx, topY + plotH * 0.5, rx + plotW, topY + plotH * 0.5,
+    { stroke: '#B0AA9C', strokeWidth: 1.6, roughness: 1 });
+
+  // ---- 栏目标签 + 要点 ----
+  const mkSide = (S, x, cls) => {
+    const el = document.createElement('div');
+    el.className = 'side ' + cls;
+    el.style.cssText = `left:${x}px;top:${topY + plotH + H * 0.045}px;width:${colW}px`;
+    el.innerHTML = `<div class="name">${S.label}</div>` +
+      (S.sub ? `<div class="sub">${S.sub}</div>` : '') +
+      S.points.map(p => `<div class="pt"><i></i><span>${p}</span></div>`).join('');
+    stage.appendChild(el);
+    return el;
+  };
+  const lEl = mkSide(L, lx, L.state === 'bad' ? 'left bad' : 'left');
+  const rEl = mkSide(R, rx, R.state === 'bad' ? 'right bad' : 'right');
+
+  // ---- VS ----
+  const vsEl = document.createElement('div');
+  vsEl.className = 'vs';
+  vsEl.textContent = data.vs || 'VS';
+  vsEl.style.left = (lx + colW + gapW / 2) + 'px';
+  vsEl.style.top = (topY + plotH * 0.5) + 'px';
+  stage.appendChild(vsEl);
+
+  // ---- 时间轴 ----
+  const start = 0.15, end = Math.max(start + 1.2, D - 1.3);
+  // 前三句给左栏（曲线 → 标签 → 要点），后几句给右栏，最后一句给结论
+  const nL = 1 + Math.min(2, L.points.length);
+  const nR = 1 + Math.min(2, R.points.length);
+  let times;
+  if (cues.length >= 3) {
+    times = cues.map(c => Math.min(Math.max(c.start, start), end));
+  } else {
+    const total = 3 + nL + nR;
+    times = Array.from({ length: total }, (_, i) => start + (end - start) * (i / Math.max(1, total - 1)));
+  }
+  const at = (i) => times[Math.min(i, times.length - 1)];
+
+  const tl = gsap.timeline({ paused: true });
+  HD.paperBreathe(tl, '.stage', D);
+
+  const titleW = titleEl.getBoundingClientRect().width || W * 0.3;
+  const ul = HD.underline(st, W * 0.061, H * 0.208, Math.min(titleW * 1.04, W * 0.5),
+    { stroke: C.orange, strokeWidth: 3.4 });
+  drawIn(tl, ul, 0.08, 0.42);
+  const spark = HD.doodle(st, 'spark', W * 0.061 + Math.min(titleW * 1.04, W * 0.5) + W * 0.03,
+    H * 0.155, Math.round(H * 0.052), { stroke: C.orange, strokeWidth: 2.4, rotate: 8 });
+  HD.popIn(tl, spark, 0.3, { from: 1.8, rotate: -24 });
+
+  // 左栏：曲线先画（这是"症状"），再出标签和要点
+  const t0 = at(0);
+  drawIn(tl, lBase, t0, 0.3);
+  drawIn(tl, lCurve, t0 + 0.08, 0.62);
+
+  // 右栏
+  const t1 = at(nL + 1);
+  drawIn(tl, rBase, t1, 0.3);
+  drawIn(tl, rCurve, t1 + 0.08, 0.62);
+  HD.popIn(tl, HD.doodle(st, 'cross', lx + colW * 0.87, topY + plotH * 0.2, Math.round(H * 0.052),
+    { stroke: C.red, strokeWidth: 2.7, rotate: -6 }), t0 + 0.72);
+
+  // 注：.side / .vs 是 flex 或需要 transform 的 HTML 元素，GSAP 直接 tween 会让
+  // Chromium 渲染进程崩溃（Target crashed，无报错）。统一在 __seek 里手算。
+
+  // 结论便利贴
+  if (data.verdict) {
+    const nw = Math.min(W * 0.4, 540), nh = Math.max(92, H * 0.11);
+    const nx = (W - nw) / 2, ny = Math.min(H * 0.80, H - nh - H * 0.115);
+    const note = HD.sticky(stage, data.verdict, nx, ny,
+      { w: nw, h: nh, rotate: 1.4, font: Math.round(H * 0.0215) });
+    const noteAt = cues.length > 2 ? Math.min(D - 0.45, at(times.length - 1)) : Math.min(D - 0.45, t1 + 1.0);
+    HD.stickIn(tl, note, noteAt);
+  }
+
+  // 分片字体
+  if (document.fonts && document.fonts.load) {
+    const txt = (document.body.textContent || '手绘').slice(0, 1200);
+    try {
+      await document.fonts.load('16px "LXGW WenKai"', txt);
+      await document.fonts.ready;
+    } catch (e) {}
+  }
+
+  const fadeAt = (tt, start, dur) => Math.max(0, Math.min(1, (tt - start) / dur));
+
+  window.__seek = t => {
+    const tt = Math.max(0, Math.min(t, D));
+    tl.seek(tt, false);
+
+    // 左栏 / 右栏 / VS 的入场：手算成 t 的纯函数
+    const pL = fadeAt(tt, t0 + 0.42, 0.4);
+    lEl.style.opacity = String(pL);
+    lEl.style.transform = `translateY(${((1 - pL) * 10).toFixed(2)}px)`;
+
+    const pR = fadeAt(tt, t1 + 0.42, 0.4);
+    rEl.style.opacity = String(pR);
+    rEl.style.transform = `translateY(${((1 - pR) * 10).toFixed(2)}px)`;
+
+    const pV = fadeAt(tt, t1 - 0.2, 0.34);
+    const vsScale = 0.7 + 0.3 * (1 - Math.pow(1 - pV, 3));
+    vsEl.style.opacity = String(pV);
+    vsEl.style.transform = `translate(-50%,-50%) rotate(-6deg) scale(${vsScale.toFixed(3)})`;
+  };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

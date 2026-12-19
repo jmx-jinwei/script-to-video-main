@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · steps</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--s2v-bg)}
+  body{font-family:"MiSans","Microsoft YaHei","PingFang SC",sans-serif;color:var(--s2v-fg)}
+  :root{--a1:#22D3EE;--a2:#A78BFA}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(110vmax 75vmax at 90% -10%, var(--s2v-bgA), transparent 60%),
+    radial-gradient(85vmax 65vmax at -10% 110%, var(--s2v-bgB), transparent 60%),var(--s2v-bg)}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(var(--s2v-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--s2v-grid) 1px,transparent 1px);
+    background-size:7vmin 7vmin;
+    -webkit-mask-image:radial-gradient(120% 100% at 50% 40%,#000 55%,transparent 100%)}
+  .wrap{position:relative;height:100%;display:flex;flex-direction:column;
+    justify-content:center;padding:7vmin 8vmin 13vmin;gap:5vmin}
+  .head{display:flex;flex-direction:column;gap:1.6vmin}
+  .kicker{display:flex;align-items:center;gap:1.4vmin;font-size:2vmin;letter-spacing:.35em;color:var(--s2v-muted)}
+  .kicker .bar{width:5vmin;height:1px;background:linear-gradient(90deg,var(--a1),transparent)}
+  .title{font-size:6vmin;font-weight:900;line-height:1.25}
+  .flow{display:flex;align-items:stretch;gap:0}
+  .node{flex:1;display:flex;flex-direction:column;align-items:center;gap:2vmin;min-width:0}
+  .circle{width:11vmin;height:11vmin;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    font-size:3.6vmin;font-weight:900;color:var(--s2v-onaccent);
+    background:linear-gradient(135deg,var(--a1),var(--a2));
+    box-shadow:0 0 4vmin color-mix(in srgb, var(--a1) 26%, transparent);position:relative}
+  .node.on .circle{transform:scale(1.12);
+    box-shadow:0 0 6vmin color-mix(in srgb, var(--a1) 10%, transparent)}
+  .card{width:100%;background:var(--s2v-card);border:1px solid var(--s2v-border);
+    border-radius:1.8vmin;padding:2.4vmin 2vmin;text-align:center;transition:border-color .001s}
+  .node.on .card{border-color:rgba(34,211,238,.5)}
+  .st{font-size:2.8vmin;font-weight:700;line-height:1.35}
+  .sd{font-size:2.1vmin;color:var(--s2v-muted);line-height:1.5;margin-top:1vmin}
+  .arrow{flex:none;align-self:center;width:7vmin;height:3vmin;margin:0 -1vmin;position:relative;z-index:2}
+  .arrow svg{width:100%;height:100%}
+  .arrow path{stroke:url(#agrad);stroke-width:7;fill:none;stroke-linecap:round}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="grid"></div>
+  <div class="wrap">
+    <div class="head">
+      <div class="kicker" id="kicker"><span class="bar"></span><span id="kickerText">流程拆解</span></div>
+      <div class="title" id="title"></div>
+    </div>
+    <div class="flow" id="flow"></div>
+  </div>
+</div>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="agrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+  </defs>
+</svg>
+<script>
+window.__buildAnim = function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, A.duration || 6);
+  const data = A.data || {};
+  const cues = A.cues || [];
+  const t = data.theme || {};
+  if (t.a1) document.documentElement.style.setProperty('--a1', t.a1);
+  if (t.a2) document.documentElement.style.setProperty('--a2', t.a2);
+
+  document.getElementById('kickerText').textContent = data.kicker || '流程拆解';
+  document.getElementById('title').textContent = data.title || '';
+
+  const steps = (data.steps || []).slice(0, 4);
+  const flow = document.getElementById('flow');
+  const nodes = [];
+  const arrows = [];
+  steps.forEach((s, i) => {
+    if (i > 0) {
+      const ar = document.createElement('div');
+      ar.className = 'arrow';
+      ar.innerHTML = '<svg viewBox="0 0 100 44"><path id="ap' + i + '" d="M4 22 H80 M64 8 L82 22 L64 36"/></svg>';
+      flow.appendChild(ar);
+      arrows.push(ar);
+    }
+    const node = document.createElement('div');
+    node.className = 'node';
+    const circle = document.createElement('div');
+    circle.className = 'circle'; circle.textContent = String(i + 1).padStart(2, '0');
+    const card = document.createElement('div');
+    card.className = 'card';
+    const st = document.createElement('div'); st.className = 'st'; st.textContent = s.title || '';
+    card.appendChild(st);
+    if (s.desc) { const sd = document.createElement('div'); sd.className = 'sd'; sd.textContent = s.desc; card.appendChild(sd); }
+    node.appendChild(circle); node.appendChild(card);
+    flow.appendChild(node);
+    nodes.push(node);
+  });
+
+  const start = 1.0, end = Math.max(start + .5, D - 1.0);
+  let times;
+  if (cues.length >= steps.length && steps.length > 1) {
+    times = cues.slice(0, steps.length).map(c => Math.min(Math.max(c.start, start), end));
+    for (let i = 1; i < times.length; i++) times[i] = Math.max(times[i], times[i - 1] + .45);
+  } else {
+    const n = steps.length;
+    times = steps.map((_, i) => start + (end - start) * (n === 1 ? 0 : i / Math.max(1, n - 1)));
+  }
+
+  const tl = gsap.timeline({ paused: true });
+
+  // 镜头微动：开场轻推近 + 整页缓慢漂移（死帧克星，任何 t 都在运动）
+  tl.fromTo('.stage', { scale: 1.07, transformOrigin: '50% 42%' },
+    { scale: 1.015, duration: D, ease: 'power2.out' }, 0);
+  tl.fromTo('.head', { y: -28, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: 'expo.out' }, .15);
+  nodes.forEach((node, i) => {
+    tl.fromTo(node,
+      { y: Math.round(innerHeight * 0.09), opacity: 0 },
+      { y: 0, opacity: 1, duration: .5, ease: 'back.out(1.3)' }, times[i]);
+    tl.to(node, { y: '+=0.55', duration: 2.1 + i * 0.31, yoyo: true, repeat: -1, ease: 'sine.inOut' }, '>');
+    tl.fromTo(node.querySelector('.circle'),
+      { scale: .3 },
+      { scale: 1, duration: .5, ease: 'back.out(2.2)' }, times[i] + .06);
+  });
+  arrows.forEach((ar, i) => {
+    const p = ar.querySelector('path');
+    const len = 260;
+    tl.fromTo(p,
+      { drawSVG: '0%' },
+      { drawSVG: '100%', duration: .45, ease: 'power2.inOut' },
+      times[i] + .35);
+    tl.fromTo(ar, { opacity: 0 }, { opacity: 1, duration: .2 }, times[i] + .35);
+  });
+
+  // 当前讲解步骤放大提亮（cue 驱动，纯时间函数）
+  window.__seek = function (t) {
+    tl.seek(Math.max(0, Math.min(t, D)), false);
+    nodes.forEach((node, i) => {
+      const on = t >= times[i] && (i === times.length - 1 || t < times[i + 1]);
+      node.classList.toggle('on', on);
+    });
+  };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

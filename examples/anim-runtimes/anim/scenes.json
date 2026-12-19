@@ -1,0 +1,46 @@
+{
+  "title": "向量检索 · 三分钟搞懂",
+  "pages": [
+    {
+      "template": "lottie",
+      "data": {
+        "icon": "icon-flow",
+        "kicker": "核心机制",
+        "title": "检索为什么*要走向量*",
+        "points": [
+          "关键词只认字面，改个说法就失配",
+          "向量把语义压成坐标，距离近即意思近",
+          "召回从「字面命中」变成「语义最近邻」"
+        ],
+        "caption": "本质：把「找相同」换成「找相近」"
+      }
+    },
+    {
+      "template": "echarts",
+      "data": {
+        "kicker": "实测数据",
+        "title": "四种方案*延迟对比*",
+        "type": "bar",
+        "unit": "ms",
+        "series": [
+          { "label": "关键词", "value": 320 },
+          { "label": "BM25", "value": 180 },
+          { "label": "向量", "value": 95 },
+          { "label": "混合", "value": 110 }
+        ]
+      }
+    },
+    {
+      "template": "three",
+      "data": {
+        "kicker": "空间直觉",
+        "title": "夹角越小*语义越近*",
+        "caption": "同样的意思，会落在相近的方向上",
+        "vectors": [
+          { "dir": [1, 0.42, 0.28], "label": "查询向量" },
+          { "dir": [0.55, 0.2, 1], "label": "文档向量", "color": "a2" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "name": "script-to-video",
+  "version": "1.1.0",
+  "description": "用 PPTX、图片或动画分镜制作带旁白和字幕的 MP4。支持本地录音、语音合成、网页编辑与命令行批处理。",
+  "bin": {
+    "s2v": "./bin/s2v.js"
+  },
+  "main": "lib/build.js",
+  "scripts": {
+    "start": "node server.js",
+    "web": "node server.js",
+    "server": "node server.js",
+    "doctor": "node scripts/doctor.js",
+    "demo": "node scripts/offline-demo.js",
+    "test": "node --test test/recorded.test.js test/subtitle-wrap.test.js test/visual-refresh.test.js test/web.test.js scripts/test-cli-tools.js desktop/test/desktop.test.js",
+    "test:pptx": "python scripts/test_read_pptx.py",
+    "desktop": "npm --prefix desktop start",
+    "dist:win": "npm --prefix desktop run dist:win",
+    "build": "node bin/s2v.js build",
+    "init": "node bin/s2v.js init",
+    "voices": "node bin/s2v.js voices",
+    "qa": "node bin/s2v.js qa",
+    "import": "node bin/s2v.js import",
+    "narrate": "node bin/s2v.js narrate",
+    "subtitles": "node bin/s2v.js subtitles",
+    "anim": "node bin/s2v.js anim",
+    "transitions": "node bin/s2v.js transitions"
+  },
+  "keywords": [
+    "video",
+    "tts",
+    "text-to-speech",
+    "ffmpeg",
+    "narration",
+    "slides",
+    "powerpoint",
+    "google-slides",
+    "screencast",
+    "demo",
+    "presentation"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jmx-jinwei/script-to-video-main.git"
+  },
+  "files": [
+    "bin/",
+    "lib/*.js",
+    "lib/*.py",
+    "web/",
+    "server.js",
+    "scripts/*.py",
+    "scripts/ppt_export_png.ps1",
+    "scripts/doctor.js",
+    "scripts/offline-demo.js",
+    "templates/anim/*.html",
+    "templates/anim/*.js",
+    "templates/anim/*-OFL.txt",
+    "templates/anim/assets/",
+    "templates/anim/fonts/ark-*.ttf",
+    "templates/anim/fonts/LXGWWenKai-Regular.ttf",
+    "requirements.txt",
+    "start-web.cmd",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.100.1",
+    "@fontsource/ma-shan-zheng": "^5.3.1",
+    "@huggingface/transformers": "3.8.1",
+    "busboy": "^1.6.0",
+    "chalk": "^4.1.2",
+    "chokidar": "^4.0.3",
+    "commander": "^12.1.0",
+    "echarts": "^6.1.0",
+    "googleapis": "^148.0.0",
+    "gsap": "^3.15.0",
+    "js-yaml": "^4.1.0",
+    "kokoro-js": "^1.2.1",
+    "lottie-web": "^5.13.0",
+    "lxgw-wenkai-webfont": "^1.7.0",
+    "ora": "^5.4.1",
+    "playwright-core": "^1.64.1",
+    "roughjs": "^4.6.6",
+    "sharp": "^0.34.5",
+    "three": "^0.186.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "homepage": "https://github.com/jmx-jinwei/script-to-video-main#readme",
+  "bugs": {
+    "url": "https://github.com/jmx-jinwei/script-to-video-main/issues"
+  }
+}

@@ -1,0 +1,38 @@
+# 手绘草图风格示例：机制拆解页（带旁白与字幕）
+#   node bin/s2v.js build examples/handdrawn-demo
+#
+# 风格规范见 docs/STYLE-HANDDRAWN.md
+# 旁白 4 句 ↔ 画面 3 个框 + 1 张便利贴，edge-tts 的句级 SRT 驱动 cue，
+# 说到哪一项就画哪一项（元素提前 0.18s 起笔，避免"画面慢半拍"）。
+name: handdrawn-demo
+resolution: [1920, 1080]
+fps: 30                 # 30fps 比 24 更顺，落笔不抖
+voice: zh-CN-YunxiNeural
+rate: '+8%'
+pitch: '+0Hz'
+
+animation: true
+anim_theme: midnight    # 手绘模板自带纸面配色，主题只影响渲染器的持久层（已自动 bare）
+
+# 手绘风格：转场 whoosh 关掉（单页也不需要），元素音效打开
+# sketch 模板会自动走"纸面音效"（铅笔/马克笔/纸拍），不会用芯片音
+sfx: false
+anim_sfx: true
+loudnorm: true
+
+subtitles:
+  enabled: true
+  burn_in: true
+  preset: handwritten      # 墨字 + 纸色描边，跟手绘画面同一套纸笔语言
+  position: { x: 0.5, y: 0.885 }
+  max_chars_per_line: 24
+  fontsdir: '../../templates/anim/fonts'
+  style:
+    font: LXGW WenKai      # 霞鹜文楷（手写体），TTF 放在 fontsdir 里给 libass 用
+    size: 50
+    color: '#2B2B2B'          # 墨色字
+    outline_color: '#FAF7F0'  # 纸色描边，压在深色物件上也读得清
+    outline: 3
+    shadow: 0
+    background: none
+    bold: false               # 手写风不要粗体

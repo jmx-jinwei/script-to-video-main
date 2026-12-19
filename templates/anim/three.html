@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · three</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--s2v-bg)}
+  body{font-family:"MiSans","Microsoft YaHei","PingFang SC",sans-serif;color:var(--s2v-fg)}
+  :root{--a1:#22D3EE;--a2:#A78BFA}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(110vmax 75vmax at 90% -10%, var(--s2v-bgA), transparent 60%),
+    radial-gradient(85vmax 65vmax at -10% 110%, var(--s2v-bgB), transparent 60%),var(--s2v-bg)}
+  .gridbg{position:absolute;inset:0;
+    background-image:linear-gradient(var(--s2v-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--s2v-grid) 1px,transparent 1px);
+    background-size:7vmin 7vmin;
+    -webkit-mask-image:radial-gradient(120% 100% at 50% 45%,#000 55%,transparent 100%)}
+
+  /* 3D 画布 */
+  #gl{position:absolute;inset:0;z-index:2}
+  #gl canvas{display:block;width:100%!important;height:100%!important}
+
+  /* 标题层（左下） */
+  .head{position:absolute;left:7vmin;bottom:16.5vmin;z-index:5;max-width:52vw;
+    display:flex;flex-direction:column;gap:1.4vmin;pointer-events:none}
+  .kicker{display:flex;align-items:center;gap:1.4vmin;font-size:1.9vmin;
+    letter-spacing:.35em;color:var(--s2v-muted)}
+  .kicker .bar{width:5vmin;height:1px;background:linear-gradient(90deg,var(--a1),transparent)}
+  .title{font-size:5.4vmin;font-weight:900;line-height:1.2;
+    text-shadow:0 .4vmin 2vmin rgba(0,0,0,.45)}
+  .title .hl{background:linear-gradient(92deg,var(--a1),var(--a2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .caption{font-size:2.4vmin;color:var(--s2v-muted);line-height:1.5;max-width:40vw}
+
+  /* 3D 标签：由 __seek 每帧按投影坐标回写 left/top */
+  .lbl{position:absolute;z-index:4;transform:translate(-50%,-50%);
+    font-size:2.1vmin;font-weight:800;letter-spacing:.06em;white-space:nowrap;
+    padding:.7vmin 1.6vmin;border-radius:6vmin;
+    background:color-mix(in srgb, var(--s2v-bg) 78%, transparent);
+    border:1px solid color-mix(in srgb, var(--a1) 20%, transparent);
+    backdrop-filter:blur(2px);pointer-events:none;opacity:0}
+  .lbl.b{border-color:color-mix(in srgb, var(--a2) 20%, transparent)}
+
+  /* 右下角场景徽标 */
+  .badge{position:absolute;right:6vmin;bottom:15.5vmin;z-index:5;
+    font-size:1.7vmin;letter-spacing:.28em;color:var(--s2v-muted);
+    display:flex;align-items:center;gap:1.2vmin}
+  .badge i{width:1vmin;height:1vmin;border-radius:50%;background:var(--a1);
+    box-shadow:0 0 1.6vmin var(--a1);display:block;
+    animation:none}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="gridbg"></div>
+  <div id="gl"></div>
+  <div id="labels"></div>
+  <div class="head">
+    <div class="kicker" id="kicker"><span class="bar"></span><span id="kickerText">三维空间</span></div>
+    <div class="title" id="title"></div>
+    <div class="caption" id="caption" style="display:none"></div>
+  </div>
+  <div class="badge"><i></i><span>WEBGL · 实时三维</span></div>
+</div>
+<script>
+window.__buildAnim = async function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, A.duration || 6);
+  const data = A.data || {};
+  const th = data.theme || {};
+  if (th.a1) document.documentElement.style.setProperty('--a1', th.a1);
+  if (th.a2) document.documentElement.style.setProperty('--a2', th.a2);
+
+  const css = getComputedStyle(document.documentElement);
+  const A1 = css.getPropertyValue('--a1').trim() || '#22D3EE';
+  const A2 = css.getPropertyValue('--a2').trim() || '#A78BFA';
+  const MUTED = css.getPropertyValue('--s2v-muted').trim() || '#8FA3C2';
+
+  // 标题高亮
+  const titleEl = document.getElementById('title');
+  const raw = String(data.title || '');
+  const re = /\*([^*]+)\*/g;
+  let last = 0, m;
+  while ((m = re.exec(raw))) {
+    titleEl.appendChild(document.createTextNode(raw.slice(last, m.index)));
+    const hl = document.createElement('span');
+    hl.className = 'hl'; hl.textContent = m[1];
+    titleEl.appendChild(hl);
+    last = re.lastIndex;
+  }
+  if (last < raw.length) titleEl.appendChild(document.createTextNode(raw.slice(last)));
+  document.getElementById('kickerText').textContent = data.kicker || '三维空间';
+  const capEl = document.getElementById('caption');
+  if (data.caption) { capEl.textContent = data.caption; capEl.style.display = ''; }
+
+  // ---------- Three.js（ESM，渲染器注入 A.lib.three） ----------
+  const THREE = await import(A.lib.three);
+
+  const host = document.getElementById('gl');
+  const W = host.clientWidth || innerWidth;
+  const H = host.clientHeight || innerHeight;
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true, alpha: true, preserveDrawingBuffer: true,
+  });
+  // 必须 1x：高分屏 2x 会让 canvas 实际像素与截图尺寸不一致，画面变模糊
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setClearAlpha(0);
+  host.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 200);
+
+  // 地面网格（教学场景的空间参照）
+  const grid = new THREE.GridHelper(14, 28, new THREE.Color(A1), new THREE.Color(MUTED));
+  grid.material.transparent = true;
+  grid.material.opacity = 0.16;
+  grid.position.y = -1.6;
+  scene.add(grid);
+
+  // 原点小球
+  const origin = new THREE.Mesh(
+    new THREE.SphereGeometry(0.1, 24, 24),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(MUTED) })
+  );
+  scene.add(origin);
+
+  // 向量定义（data.vectors 可覆盖；默认给一组"语义夹角"示例）
+  const vecDefs = (Array.isArray(data.vectors) && data.vectors.length ? data.vectors : [
+    { dir: [1, 0.42, 0.28], label: '查询向量', color: 'a1' },
+    { dir: [0.55, 0.2, 1], label: '文档向量', color: 'a2' },
+  ]).slice(0, 3).map(v => ({
+    dir: new THREE.Vector3(...(v.dir || [1, 1, 1])).normalize(),
+    label: String(v.label || ''),
+    color: v.color === 'a2' ? A2 : A1,
+    len: Number(v.len) || 2.6,
+  }));
+
+  const arrows = vecDefs.map(v => {
+    const arrow = new THREE.ArrowHelper(
+      v.dir, new THREE.Vector3(0, 0, 0), v.len, new THREE.Color(v.color), 0.34, 0.17
+    );
+    // ArrowHelper 的线宽在多数平台被忽略，叠一根圆柱做"有体量"的杆
+    const shaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.038, 0.038, 1, 16),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(v.color), transparent: true, opacity: .95 })
+    );
+    const q = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0), v.dir.clone().normalize()
+    );
+    shaft.quaternion.copy(q);
+    scene.add(arrow, shaft);
+    return { arrow, shaft, def: v };
+  });
+
+  // 夹角弧线（两个向量时）：用 Tube 而非 Line —— LineBasicMaterial 的
+  // linewidth 在多数平台被忽略，管道几何才能稳定呈现粗细
+  let arc = null;
+  if (arrows.length === 2) {
+    const a = vecDefs[0].dir, b = vecDefs[1].dir;
+    const ang = Math.acos(Math.min(1, Math.max(-1, a.dot(b))));
+    const pts = [];
+    const axis = new THREE.Vector3().crossVectors(a, b).normalize();
+    for (let i = 0; i <= 40; i++) {
+      const p = a.clone().applyAxisAngle(axis, (ang * i) / 40).multiplyScalar(1.12);
+      pts.push(p);
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const geo = new THREE.TubeGeometry(curve, 48, 0.026, 10, false);
+    arc = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: new THREE.Color(A2), transparent: true, opacity: .85,
+    }));
+    scene.add(arc);
+  }
+
+  // 标签 DOM
+  const labelHost = document.getElementById('labels');
+  const labels = arrows.map((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'lbl' + (i % 2 ? ' b' : '');
+    el.textContent = a.def.label;
+    labelHost.appendChild(el);
+    return el;
+  });
+
+  // ---------- 时间轴（标题层由 GSAP 驱动，3D 由 __seek 直接算） ----------
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('.head', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'expo.out' }, .2);
+  tl.fromTo('.badge', { opacity: 0 }, { opacity: 1, duration: .6 }, .6);
+
+  // 相机环绕：theta 随 t 缓慢推进，形成"被托住"的观感
+  const radius = 7.2;
+  const phi = Math.PI * 0.36;
+
+  const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const tmpV = new THREE.Vector3();
+  const growStart = 0.35, growEnd = Math.min(D * 0.55, 2.6);
+
+  window.__seek = function (t) {
+    tl.seek(Math.max(0, Math.min(t, D)), false);
+
+    // 相机：绕 Y 轴匀速环绕 + 轻微俯仰呼吸（纯 t 函数）
+    const theta = -0.65 + t * 0.16;
+    camera.position.set(
+      radius * Math.sin(phi) * Math.sin(theta),
+      radius * Math.cos(phi) * 1.0 + Math.sin(t * 0.5) * 0.22,
+      radius * Math.sin(phi) * Math.cos(theta)
+    );
+    camera.lookAt(0, 0.1, 0);
+
+    // 向量生长
+    const p = easeOut((t - growStart) / (growEnd - growStart));
+    const HEAD_L = 0.34;
+    arrows.forEach(({ arrow, shaft, def }) => {
+      const len = Math.max(0.001, def.len * p);
+      // 头部尺寸固定，不随长度缩放 —— 否则短向量会变成"糖葫芦"
+      arrow.setLength(len, Math.min(HEAD_L, len * 0.6), Math.min(0.17, len * 0.3));
+      arrow.visible = p > 0.001;
+      const shaftLen = Math.max(0.001, len - Math.min(HEAD_L, len * 0.6));
+      shaft.visible = p > 0.001;
+      shaft.scale.set(1, shaftLen, 1);
+      shaft.position.copy(def.dir).multiplyScalar(shaftLen / 2);
+    });
+    if (arc) arc.material.opacity = 0.8 * Math.max(0, Math.min(1, (p - 0.6) / 0.4));
+
+    // 标签：投影到屏幕，超出画面或未生长完则隐藏（沿箭头方向多延伸一点，避免压住箭头尖）
+    labels.forEach((el, i) => {
+      const def = vecDefs[i];
+      tmpV.copy(def.dir).multiplyScalar(def.len * p + 0.46);
+      tmpV.project(camera);
+      const x = (tmpV.x * 0.5 + 0.5) * W;
+      const y = (-tmpV.y * 0.5 + 0.5) * H;
+      const visible = p > 0.55 && tmpV.z < 1;
+      el.style.opacity = visible ? String(Math.min(1, (p - 0.55) / 0.25)) : '0';
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    });
+
+    renderer.render(scene, camera);
+  };
+
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

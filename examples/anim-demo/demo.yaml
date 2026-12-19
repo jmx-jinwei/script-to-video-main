@@ -1,0 +1,33 @@
+# 离线示例：动画讲解短视频（无需 AI Key，直接 build）
+#   node bin/s2v.js build examples/anim-demo
+name: anim-demo
+resolution: [1920, 1080]
+fps: 30                 # 动画 30fps，镜头漂移更顺滑
+voice: zh-CN-YunxiNeural
+rate: '+10%'
+pitch: '+2Hz'
+
+# HTML 动画模式：画面由 templates/anim 场景逐帧渲染
+animation: true
+anim_style: douyin
+
+transition: smoothleft
+transition_duration: 0.5
+kenburns: false        # 页内已有动画，无需 Ken Burns
+multi_shot: false      # 动画页整页一个镜头
+sfx: true
+anim_sfx: true         # 元素级音效：cue 对齐的 pop/ding
+background_music: upbeat
+music_ducking: true
+loudnorm: true
+
+subtitles:
+  enabled: true
+  burn_in: true
+  preset: douyin
+  karaoke: true
+  position: { x: 0.5, y: 0.9 }
+  max_chars_per_line: 22
+  fontsdir: '../../templates/anim/fonts'
+  style:
+    font: MiSans

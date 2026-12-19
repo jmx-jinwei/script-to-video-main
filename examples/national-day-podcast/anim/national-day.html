@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>China's National Day · story podcast</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#241116}
+  @font-face{font-family:"MiSans";src:local("MiSans");font-weight:100 900}
+  @font-face{font-family:"Aptos";src:local("Aptos");font-weight:100 900}
+  @font-face{font-family:"Microsoft YaHei";src:local("Microsoft YaHei");font-weight:100 900}
+  body{font-family:"MiSans","Aptos","Microsoft YaHei",sans-serif;color:#f7ead9}
+  :root{
+    --ink:#241116;--ink2:#321821;--paper:#ead9bc;--paper2:#c9aa7b;
+    --red:#9e2636;--red2:#db3f45;--gold:#e9b75e;--gold2:#f5d58e;
+    --muted:#d0bfae;--line:rgba(234,217,188,.22);--shadow:rgba(14,6,9,.48)
+  }
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:var(--ink)}
+  .wash{position:absolute;inset:0;background:
+    radial-gradient(90vmax 65vmax at 78% 6%,rgba(158,38,54,.34),rgba(158,38,54,0) 64%),
+    radial-gradient(80vmax 65vmax at 12% 90%,rgba(233,183,94,.16),rgba(233,183,94,0) 60%),
+    #241116}
+  .paper{position:absolute;inset:-10%;opacity:.18;mix-blend-mode:screen;background-image:
+    repeating-radial-gradient(circle at 18% 30%,rgba(255,255,255,.15) 0 1px,rgba(255,255,255,0) 1px 5px),
+    repeating-linear-gradient(100deg,rgba(255,214,160,.10) 0 1px,rgba(255,214,160,0) 1px 7px);transform:rotate(-3deg) scale(1.08)}
+  .vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(100% 80% at 50% 44%,rgba(0,0,0,0) 48%,rgba(0,0,0,.42) 100%)}
+  .dust{position:absolute;inset:0;pointer-events:none;opacity:.35;background-image:radial-gradient(circle,rgba(245,213,142,.8) 0 1px,transparent 1.4px);background-size:17vmin 21vmin;background-position:2vmin 4vmin}
+  .ribbon{position:absolute;left:-12%;top:17%;width:124%;height:28vmin;z-index:3;pointer-events:none;opacity:.94;filter:drop-shadow(0 1.4vmin 1.8vmin rgba(0,0,0,.3))}
+  .ribbon path{fill:none;stroke:#b52c3a;stroke-width:7.8vmin;stroke-linecap:round;stroke-linejoin:round}
+  .ribbon path.edge{stroke:#db3f45;stroke-width:1.3vmin;opacity:.7}
+  .scene{position:absolute;inset:0;display:none;overflow:hidden}
+  .scene.active{display:block}
+  .scene-inner{position:relative;width:100%;height:100%;padding:10vmin 8vmin 18vmin;display:flex;flex-direction:column;justify-content:center;gap:3.3vmin}
+  .scene-head{position:relative;z-index:5;display:flex;flex-direction:column;gap:1.5vmin;max-width:85vw}
+  .kicker{font-size:2.2vmin;line-height:1.2;letter-spacing:.30em;color:var(--gold2);font-weight:650;text-transform:uppercase}
+  .eyebrow{font-family:Georgia,"Times New Roman",serif;font-size:2.6vmin;color:var(--muted);font-style:italic;letter-spacing:.02em}
+  .title{font-family:Georgia,"Times New Roman",serif;font-size:8.6vmin;line-height:1.06;letter-spacing:-.035em;font-weight:700;color:#f7ead9;max-width:83vw}
+  .title .hl{color:var(--gold2);text-shadow:0 0 2.2vmin rgba(233,183,94,.35)}
+  .subtitle,.body-copy{font-size:3.05vmin;line-height:1.48;color:#e4d5c6;max-width:82vw;font-weight:360}
+  .subtitle strong{color:#fff1d0;font-weight:700}
+  .rule{width:22vmin;height:.7vmin;background:var(--gold);border-radius:1vmin;box-shadow:0 0 3vmin rgba(233,183,94,.4)}
+  .index{position:absolute;right:7vmin;bottom:8vmin;z-index:8;color:rgba(247,234,217,.52);font-size:2.1vmin;letter-spacing:.26em}
+  .tiny{font-size:2vmin;line-height:1.35;color:rgba(247,234,217,.66);letter-spacing:.04em}
+  .enter{will-change:transform,opacity}
+
+  /* morning */
+  .morning .scene-inner{justify-content:flex-end;padding-bottom:23vmin}
+  .window{position:absolute;top:8vmin;left:8vmin;width:84vw;height:63vmin;border:1.1vmin solid #4a2730;background:#342027;box-shadow:1.2vmin 1.2vmin 0 rgba(0,0,0,.18),0 2vmin 5vmin rgba(0,0,0,.28);overflow:hidden}
+  .window:before,.window:after{content:"";position:absolute;background:#4a2730;z-index:4}
+  .window:before{left:48%;top:0;width:1.1vmin;height:100%}.window:after{left:0;top:49%;width:100%;height:1.1vmin}
+  .sky{position:absolute;inset:0;background:linear-gradient(#b85b4d 0 14%,#e0a76a 62%,#edd7a9 100%)}
+  .sun{position:absolute;width:24vmin;height:24vmin;border-radius:50%;right:9vmin;top:10vmin;background:#f7d586;box-shadow:0 0 9vmin rgba(247,213,134,.72)}
+  .roof{position:absolute;left:-4%;bottom:2vmin;width:110%;height:20vmin;background:#3d2830;clip-path:polygon(0 52%,18% 44%,34% 60%,52% 35%,73% 55%,88% 42%,100% 58%,100% 100%,0 100%)}
+  .flag-mini{position:absolute;right:13vmin;bottom:16vmin;width:25vmin;height:19vmin;background:#b52c3a;transform:rotate(-5deg);box-shadow:0 1vmin 0 rgba(0,0,0,.12)}
+  .flag-mini:before{content:"★";position:absolute;left:3vmin;top:2vmin;color:#f5d58e;font-size:5vmin}
+  .radio{position:absolute;left:7vmin;bottom:7vmin;width:24vmin;height:12vmin;border-radius:2vmin;background:#6d4b39;box-shadow:0 1.4vmin 0 #402832}
+  .radio:before{content:"";position:absolute;left:3vmin;top:3vmin;width:10vmin;height:4vmin;border-radius:1vmin;background:#2a1b20;border:1px solid rgba(245,213,142,.55)}
+  .radio:after{content:"";position:absolute;right:3vmin;top:3vmin;width:4vmin;height:4vmin;border-radius:50%;background:#d99e57;box-shadow:0 0 0 .7vmin #4b2a30}
+  .steam{position:absolute;left:45%;bottom:21vmin;width:12vmin;height:18vmin;border-left:.65vmin solid rgba(245,213,142,.68);border-radius:50%;transform:rotate(13deg);filter:blur(.15vmin)}
+  .steam.s2{left:52%;bottom:23vmin;height:13vmin;transform:rotate(-16deg);opacity:.66}
+
+  /* history */
+  .history .scene-inner{justify-content:flex-end;padding-bottom:28vmin}.history .scene-head{max-width:58vw}
+  .paper-sheet{position:absolute;right:2vmin;top:7vmin;width:63vw;height:56vmin;padding:5vmin 5vmin;background:#e7d2aa;color:#38212a;transform:rotate(4deg);box-shadow:1.7vmin 2vmin 0 rgba(0,0,0,.24),0 3vmin 7vmin rgba(0,0,0,.32);clip-path:polygon(1% 2%,98% 0,100% 97%,3% 100%,0 50%)}
+  .paper-sheet:after{content:"";position:absolute;inset:2vmin;border:1px solid rgba(90,47,41,.22);pointer-events:none}
+  .paper-name{font-family:Georgia,serif;font-weight:700;font-size:5.5vmin;letter-spacing:.12em;border-bottom:1px solid #69434a;padding-bottom:2vmin}
+  .paper-date{font-size:2vmin;letter-spacing:.12em;margin-top:1.5vmin;color:#80565b}
+  .paper-lines{margin-top:4vmin;display:flex;flex-direction:column;gap:1.8vmin;opacity:.58}
+  .paper-lines i{display:block;height:1vmin;background:#7c5758}.paper-lines i:nth-child(2){width:84%}.paper-lines i:nth-child(3){width:92%}.paper-lines i:nth-child(4){width:68%}.paper-lines i:nth-child(5){width:88%}
+  .calendar{position:absolute;right:7vmin;bottom:16vmin;width:57vmin;height:48vmin;transform:rotate(-5deg);background:#f1dfbd;border:1px solid #8b6360;box-shadow:1.5vmin 1.8vmin 0 rgba(0,0,0,.24);color:#43252d;padding:4vmin}
+  .calendar .month{font-size:3vmin;letter-spacing:.2em;text-transform:uppercase;color:#80565b}.calendar .day{font-family:Georgia,serif;font-size:18vmin;line-height:.95;font-weight:700;color:#9e2636;margin-top:1.4vmin}.calendar .date{font-size:2.4vmin;letter-spacing:.18em;color:#80565b}
+  .pin{position:absolute;width:2.8vmin;height:2.8vmin;border-radius:50%;background:#b52c3a;top:-1.4vmin;left:50%;box-shadow:0 .5vmin 0 rgba(0,0,0,.2)}
+
+  /* flag */
+  .flag .scene-inner{justify-content:flex-end;padding-bottom:21vmin}
+  .flag-art{position:absolute;left:6vmin;top:10vmin;width:88vw;height:82vmin}
+  .flag-cloth{fill:#a92437;stroke:#f0bf68;stroke-width:1.2;filter:drop-shadow(0 2vmin 2vmin rgba(0,0,0,.25))}
+  .flag-star{fill:#f5d58e}.flag-pole{stroke:#5d3840;stroke-width:1.5;stroke-linecap:round}.flag-rope{fill:none;stroke:#f5d58e;stroke-width:1.2;stroke-dasharray:3 3;opacity:.72}
+  .spark{fill:#f5d58e;opacity:.8}.flag-note{position:absolute;left:12vmin;top:66vmin;width:66vw;font-size:2.6vmin;color:rgba(247,234,217,.8);line-height:1.42}
+
+  /* family */
+  .family .scene-inner{justify-content:flex-end;padding-bottom:38vmin}
+  .table-scene{position:absolute;left:0;right:0;bottom:0;height:78vmin;background:linear-gradient(180deg,rgba(112,58,42,0) 0,#6d4136 24%,#3f272e 100%);border-top:1px solid rgba(245,213,142,.28)}
+  .table-top{position:absolute;left:-7%;bottom:27vmin;width:114%;height:8vmin;background:#8e5b43;border-radius:50%;box-shadow:0 2vmin 0 #4a2b31,0 4vmin 5vmin rgba(0,0,0,.3)}
+  .plate{position:absolute;bottom:30vmin;width:29vmin;height:7vmin;border-radius:50%;background:#e4c895;box-shadow:inset 0 0 0 1vmin rgba(120,67,49,.25),0 1vmin 0 rgba(0,0,0,.18)}
+  .plate.p1{left:16vmin}.plate.p2{right:15vmin}
+  .cup{position:absolute;bottom:34vmin;width:10vmin;height:9vmin;border-radius:1.5vmin 1.5vmin 3vmin 3vmin;background:#edd5a6;border:1px solid #8b5b4e;box-shadow:1vmin .8vmin 0 rgba(0,0,0,.18)}
+  .cup:after{content:"";position:absolute;right:-3vmin;top:2vmin;width:3vmin;height:4vmin;border:1px solid #8b5b4e;border-left:0;border-radius:0 2vmin 2vmin 0}.cup.c1{left:25vmin}.cup.c2{right:24vmin}
+  .dish{position:absolute;bottom:38vmin;left:50%;width:17vmin;height:5vmin;transform:translateX(-50%);border-radius:50%;background:#c16c44;box-shadow:0 .8vmin 0 rgba(0,0,0,.18)}
+  .family-flag{position:absolute;right:8vmin;bottom:43vmin;width:16vmin;height:13vmin;background:#a92437;transform:rotate(6deg);box-shadow:.8vmin .8vmin 0 rgba(0,0,0,.18)}.family-flag:before{content:"★";position:absolute;left:2vmin;top:1.2vmin;color:#f5d58e;font-size:3.8vmin}
+  .album{position:absolute;left:8vmin;bottom:38vmin;width:18vmin;height:14vmin;border:1vmin solid #633b3b;background:#d6ad70;transform:rotate(-8deg);box-shadow:.8vmin .8vmin 0 rgba(0,0,0,.18)}.album:before{content:"";position:absolute;inset:1.7vmin;background:linear-gradient(135deg,#8b4d43,#e0bb77);opacity:.8}
+
+  /* travel */
+  .travel .scene-inner{justify-content:flex-end;padding-bottom:20vmin}
+  .map{position:absolute;inset:10vmin 3vmin 47vmin 3vmin;opacity:.86}
+  .map-shape{fill:#6f2e39;stroke:#e6b65d;stroke-width:1.1}.map-route{fill:none;stroke:#f5d58e;stroke-width:1.7;stroke-linecap:round;stroke-dasharray:2 3}.map-dot{fill:#f5d58e;stroke:#241116;stroke-width:.8}
+  .train{position:absolute;left:12vmin;top:36vmin;width:31vmin;height:15vmin;border-radius:2vmin;background:#e8b95f;box-shadow:1vmin 1.2vmin 0 rgba(0,0,0,.22);border:1px solid #5c3038}.train:before{content:"";position:absolute;left:3vmin;top:3vmin;width:7vmin;height:5vmin;background:#713741;box-shadow:9vmin 0 0 #713741,18vmin 0 0 #713741}.train:after{content:"";position:absolute;left:4vmin;bottom:-2.5vmin;width:4vmin;height:4vmin;border-radius:50%;background:#241116;box-shadow:18vmin 0 0 #241116}
+  .route-label{position:absolute;right:7vmin;top:31vmin;max-width:35vw;font-size:2.4vmin;line-height:1.4;color:#f5d58e;text-transform:uppercase;letter-spacing:.14em}
+
+  /* city */
+  .city .scene-inner{justify-content:flex-end;padding-bottom:42vmin}
+  .city-sky{position:absolute;inset:0;background:radial-gradient(65vmax 44vmax at 50% 36%,rgba(202,76,55,.42),rgba(36,17,22,0) 68%)}
+  .buildings{position:absolute;left:0;right:0;bottom:0;height:82vmin;display:flex;align-items:flex-end;gap:1vmin;padding:0 2vmin;background:linear-gradient(180deg,rgba(36,17,22,0),rgba(25,13,18,.42))}
+  .building{flex:1;min-width:4vmin;background:#40252d;border-top:1px solid rgba(245,213,142,.22);position:relative}.building:nth-child(1){height:36%}.building:nth-child(2){height:59%}.building:nth-child(3){height:44%}.building:nth-child(4){height:76%}.building:nth-child(5){height:51%}.building:nth-child(6){height:68%}.building:nth-child(7){height:39%}.building:nth-child(8){height:62%}.building:after{content:"";position:absolute;inset:4vmin 1.6vmin 3vmin;background:repeating-linear-gradient(180deg,rgba(245,213,142,.65) 0 1.1vmin,transparent 1.1vmin 4.2vmin);opacity:.3}
+  .lantern{position:absolute;width:11vmin;height:14vmin;border-radius:45% 45% 50% 50%;background:#b52c3a;border:1px solid #f5d58e;box-shadow:0 0 4vmin rgba(233,183,94,.55);top:16vmin}.lantern:before{content:"";position:absolute;left:50%;top:-10vmin;height:10vmin;border-left:1px solid #f5d58e}.lantern:after{content:"";position:absolute;left:50%;bottom:-5vmin;height:5vmin;border-left:1px solid #f5d58e;box-shadow:-1.7vmin 3.2vmin 0 -1px #f5d58e,1.7vmin 3.2vmin 0 -1px #f5d58e}.lantern.l1{left:11vmin}.lantern.l2{right:12vmin;top:25vmin}.lantern.l3{left:47%;top:9vmin;width:8vmin;height:11vmin}
+  .firework{position:absolute;width:22vmin;height:22vmin}.firework:before,.firework:after{content:"✦";position:absolute;color:#f5d58e;font-size:6vmin;text-shadow:0 0 2vmin #f5d58e}.firework:before{left:0;top:0}.firework:after{right:0;bottom:0;color:#db3f45}.fw1{right:8vmin;top:30vmin}.fw2{left:11vmin;top:22vmin;transform:scale(.74)}
+
+  /* meaning */
+  .meaning .scene-inner{justify-content:center;padding-bottom:18vmin}
+  .meaning-path{position:absolute;left:14vmin;top:30vmin;bottom:25vmin;border-left:.7vmin solid rgba(245,213,142,.58)}
+  .meaning-row{position:relative;display:flex;align-items:center;gap:4vmin;margin:2.3vmin 0;padding-left:4vmin;z-index:2}.meaning-dot{position:absolute;left:-1.15vmin;width:3vmin;height:3vmin;border-radius:50%;background:#b52c3a;border:.6vmin solid #f5d58e;box-shadow:0 0 2vmin rgba(245,213,142,.48)}.meaning-word{font-family:Georgia,serif;font-size:6.5vmin;color:#f5d58e;font-weight:700}.meaning-desc{font-size:2.5vmin;color:#dbc7b0;max-width:48vw;line-height:1.4}
+
+  /* outro */
+  .outro .scene-inner{align-items:center;justify-content:center;text-align:center;padding-bottom:17vmin}
+  .podcast-desk{position:absolute;left:8vmin;right:8vmin;bottom:20vmin;height:19vmin;border-radius:50%;background:#704638;box-shadow:0 2vmin 0 #3a232a,0 5vmin 7vmin rgba(0,0,0,.3)}
+  .mic{position:absolute;bottom:29vmin;width:11vmin;height:25vmin;border-radius:6vmin 6vmin 2vmin 2vmin;background:#301c24;border:1px solid #e6b65d;box-shadow:0 0 3vmin rgba(233,183,94,.25)}.mic:before{content:"";position:absolute;left:1.2vmin;right:1.2vmin;top:2vmin;height:12vmin;border-radius:5vmin;background:repeating-linear-gradient(180deg,#8a5b4b 0 1px,transparent 1px 2.3vmin)}.mic:after{content:"";position:absolute;left:50%;bottom:-7vmin;height:7vmin;border-left:1px solid #e6b65d}.mic.m1{left:21vmin;transform:rotate(-7deg)}.mic.m2{right:21vmin;transform:rotate(7deg)}
+  .outro .rule{width:30vmin}
+  .cta{font-size:3vmin;letter-spacing:.09em;color:#241116;background:#f5d58e;padding:1.8vmin 4.8vmin;border-radius:10vmin;font-weight:800;box-shadow:0 1.2vmin 0 #a66a43,0 0 5vmin rgba(245,213,142,.3)}
+
+  @media (max-aspect-ratio:4/5){.title{font-size:8vmin}.subtitle,.body-copy{font-size:3.4vmin}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage" data-composition-id="national-day-story" data-width="1080" data-height="1920">
+  <div class="wash"></div><div class="paper"></div><div class="dust"></div><div class="vignette"></div>
+  <svg class="ribbon" viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true"><path id="ribbonMain" d="M-40 160 C 180 20, 330 240, 540 118 S 850 34,1240 144"></path><path class="edge" d="M-40 160 C 180 20, 330 240, 540 118 S 850 34,1240 144"></path></svg>
+
+  <section class="scene morning" id="scene-morning">
+    <div class="window enter" id="morning-window"><div class="sky"></div><div class="sun enter" id="morning-sun"></div><div class="roof"></div><div class="flag-mini enter" id="morning-flag"></div><div class="radio enter" id="morning-radio"></div><div class="steam enter" id="morning-steam"></div><div class="steam s2 enter" id="morning-steam2"></div></div>
+    <div class="scene-inner"><div class="scene-head"><div class="kicker enter" id="morning-kicker"></div><div class="eyebrow enter" id="morning-eyebrow"></div><div class="title enter" id="morning-title"></div><div class="rule enter" id="morning-rule"></div><div class="subtitle enter" id="morning-subtitle"></div></div></div><div class="index" id="morning-index"></div>
+  </section>
+
+  <section class="scene history" id="scene-history">
+    <div class="paper-sheet enter" id="history-paper"><div class="paper-name">THE PEOPLE'S DAILY</div><div class="paper-date">OCTOBER 1 · 1949 · A NEW CHAPTER</div><div class="paper-lines"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="calendar enter" id="history-calendar"><div class="pin"></div><div class="month">October</div><div class="day">01</div><div class="date">NINETEEN FORTY-NINE</div></div>
+    <div class="scene-inner"><div class="scene-head"><div class="kicker enter" id="history-kicker"></div><div class="eyebrow enter" id="history-eyebrow"></div><div class="title enter" id="history-title"></div><div class="rule enter" id="history-rule"></div><div class="subtitle enter" id="history-subtitle"></div></div></div><div class="index" id="history-index"></div>
+  </section>
+
+  <section class="scene flag" id="scene-flag">
+    <svg class="flag-art enter" id="flag-art" viewBox="0 0 900 840" aria-hidden="true"><path class="flag-pole" d="M150 130 V760"></path><path class="flag-rope" d="M150 130 C 310 100, 350 230, 540 180 S 730 230,830 166"></path><path class="flag-cloth" d="M150 132 C 290 98, 360 230, 535 184 S 715 218,828 168 L828 488 C 700 552, 600 455, 500 500 S 315 410,150 450 Z"></path><g class="flag-star"><path d="M230 185 l14 32 35 2-27 22 9 35-31-19-30 19 9-35-27-22 35-2z"></path><path d="M306 180 l6 14 15 1-11 9 4 15-14-8-13 8 4-15-11-9 15-1z"></path><path d="M342 214 l6 14 15 1-11 9 4 15-14-8-13 8 4-15-11-9 15-1z"></path><path d="M342 260 l6 14 15 1-11 9 4 15-14-8-13 8 4-15-11-9 15-1z"></path><path d="M306 290 l6 14 15 1-11 9 4 15-14-8-13 8 4-15-11-9 15-1z"></path></g><circle class="spark" cx="675" cy="365" r="7"></circle><circle class="spark" cx="730" cy="295" r="5"></circle><circle class="spark" cx="766" cy="414" r="4"></circle></svg>
+    <div class="flag-note enter" id="flag-note"></div>
+    <div class="scene-inner"><div class="scene-head"><div class="kicker enter" id="flag-kicker"></div><div class="eyebrow enter" id="flag-eyebrow"></div><div class="title enter" id="flag-title"></div><div class="rule enter" id="flag-rule"></div><div class="subtitle enter" id="flag-subtitle"></div></div></div><div class="index" id="flag-index"></div>
+  </section>
+
+  <section class="scene family" id="scene-family">
+    <div class="table-scene"><div class="table-top enter" id="family-table"></div><div class="plate p1 enter" id="family-plate1"></div><div class="plate p2 enter" id="family-plate2"></div><div class="cup c1 enter" id="family-cup1"></div><div class="cup c2 enter" id="family-cup2"></div><div class="dish enter" id="family-dish"></div><div class="family-flag enter" id="family-flag"></div><div class="album enter" id="family-album"></div></div>
+    <div class="scene-inner"><div class="scene-head"><div class="kicker enter" id="family-kicker"></div><div class="eyebrow enter" id="family-eyebrow"></div><div class="title enter" id="family-title"></div><div class="rule enter" id="family-rule"></div><div class="subtitle enter" id="family-subtitle"></div></div></div><div class="index" id="family-index"></div>
+  </section>
+
+  <section class="scene travel" id="scene-travel">
+    <svg class="map enter" id="travel-map" viewBox="0 0 900 650" aria-hidden="true"><path class="map-shape" d="M205 107l98-30 79 52 70-32 77 49 90-14 52 65-31 69 34 65-91 41-65 84-101-15-64-70-93 5-48-63 38-56-33-59z"></path><path class="map-route" d="M174 490 C 280 435, 338 355, 410 362 S 545 425,620 310 S 670 150,760 140"></path><circle class="map-dot" cx="174" cy="490" r="8"></circle><circle class="map-dot" cx="410" cy="362" r="8"></circle><circle class="map-dot" cx="620" cy="310" r="8"></circle><circle class="map-dot" cx="760" cy="140" r="8"></circle></svg>
+    <div class="train enter" id="travel-train"></div><div class="route-label enter" id="travel-label"></div>
+    <div class="scene-inner"><div class="scene-head"><div class="kicker enter" id="travel-kicker"></div><div class="eyebrow enter" id="travel-eyebrow"></div><div class="title enter" id="travel-title"></div><div class="rule enter" id="travel-rule"></div><div class="subtitle enter" id="travel-subtitle"></div></div></div><div class="index" id="travel-index"></div>
+  </section>
+
+  <section class="scene city" id="scene-city">
+    <div class="city-sky enter" id="city-sky"></div><div class="buildings enter" id="city-buildings"><i class="building"></i><i class="building"></i><i class="building"></i><i class="building"></i><i class="building"></i><i class="building"></i><i class="building"></i><i class="building"></i></div><div class="lantern l1 enter" id="city-lantern1"></div><div class="lantern l2 enter" id="city-lantern2"></div><div class="lantern l3 enter" id="city-lantern3"></div><div class="firework fw1 enter" id="city-firework1"></div><div class="firework fw2 enter" id="city-firework2"></div>
+    <div class="scene-inner"><div class="scene-head"><div class="kicker enter" id="city-kicker"></div><div class="eyebrow enter" id="city-eyebrow"></div><div class="title enter" id="city-title"></div><div class="rule enter" id="city-rule"></div><div class="subtitle enter" id="city-subtitle"></div></div></div><div class="index" id="city-index"></div>
+  </section>
+
+  <section class="scene meaning" id="scene-meaning">
+    <div class="meaning-path enter" id="meaning-path"></div><div class="scene-inner"><div class="scene-head"><div class="kicker enter" id="meaning-kicker"></div><div class="eyebrow enter" id="meaning-eyebrow"></div><div class="title enter" id="meaning-title"></div><div class="rule enter" id="meaning-rule"></div></div><div id="meaning-rows"></div><div class="subtitle enter" id="meaning-subtitle"></div></div><div class="index" id="meaning-index"></div>
+  </section>
+
+  <section class="scene outro" id="scene-outro">
+    <div class="podcast-desk enter" id="outro-desk"></div><div class="mic m1 enter" id="outro-mic1"></div><div class="mic m2 enter" id="outro-mic2"></div>
+    <div class="scene-inner"><div class="scene-head"><div class="kicker enter" id="outro-kicker"></div><div class="eyebrow enter" id="outro-eyebrow"></div><div class="title enter" id="outro-title"></div><div class="rule enter" id="outro-rule"></div><div class="subtitle enter" id="outro-subtitle"></div></div><div class="cta enter" id="outro-cta"></div></div><div class="index" id="outro-index"></div>
+  </section>
+</div>
+<script>
+window.__buildAnim = function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, Number(A.duration || 6));
+  const data = A.data || {};
+  const cues = Array.isArray(A.cues) ? A.cues : [];
+  const sceneName = String(data.scene || data.variant || 'morning').toLowerCase();
+  const allowed = ['morning','history','flag','family','travel','city','meaning','outro'];
+  const key = allowed.includes(sceneName) ? sceneName : 'morning';
+  const defaults = {
+    morning:{kicker:'AN ENGLISH CULTURE PODCAST',eyebrow:'A quiet morning, a shared story',title:"China's *National Day*",subtitle:'Before the fireworks, there is a small moment: a radio, a cup of tea, and a red flag catching the first light.'},
+    history:{kicker:'A DATE TO REMEMBER',eyebrow:'October 1, 1949',title:'A new chapter begins',subtitle:'National Day looks back to the founding of the People’s Republic of China and the people who built a new chapter.'},
+    flag:{kicker:'THE SYMBOL IN THE STORY',eyebrow:'Red, gold, and belonging',title:'A flag becomes a *shared feeling*',subtitle:'In homes, schools, streets, and public squares, the flag turns history into something people can see together.'},
+    family:{kicker:'THE PERSONAL SIDE',eyebrow:'At the table',title:'A national holiday can feel *close to home*',subtitle:'The meaning travels through ordinary details: family meals, tea, an old photo, and time to talk.'},
+    travel:{kicker:'GOLDEN WEEK',eyebrow:'Across a very large country',title:'The story moves by *train, road, and memory*',subtitle:'Several days of holiday create time for travel, landmarks, reunions, and a moving view of China.'},
+    city:{kicker:'THE PUBLIC ATMOSPHERE',eyebrow:'After sunset',title:'Red lanterns turn the city into a *celebration*',subtitle:'Lights, flags, music, and fireworks make the holiday visible from one street to the next.'},
+    meaning:{kicker:'THREE WORDS TO KEEP',eyebrow:'A simple way to remember the story',title:'Remember. Belong. *Look forward.*',subtitle:'National Day carries history and the present at the same time — a shared pause before tomorrow.'},
+    outro:{kicker:'THANKS FOR LISTENING',eyebrow:'Your English takeaway',title:'Say it with us: *Happy National Day*',subtitle:'Try the phrases “Happy National Day” and “Golden Week” in your next English conversation.',cta:'See you next time'}
+  };
+  const d = Object.assign({}, defaults[key], data);
+  const root = document.documentElement;
+
+  document.querySelectorAll('.scene').forEach(el => el.classList.toggle('active', el.id === 'scene-' + key));
+  const scene = document.getElementById('scene-' + key);
+  const q = id => document.getElementById(key + '-' + id);
+  const txt = (id, value) => { const el = q(id); if (el) el.textContent = value == null ? '' : String(value); return el; };
+  const rich = (el, raw) => {
+    if (!el) return;
+    el.textContent = '';
+    const str = String(raw == null ? '' : raw), re = /\*([^*]+)\*/g; let last = 0, m;
+    while ((m = re.exec(str))) {
+      if (m.index > last) el.appendChild(document.createTextNode(str.slice(last, m.index)));
+      const span = document.createElement('span'); span.className = 'hl'; span.textContent = m[1]; el.appendChild(span); last = re.lastIndex;
+    }
+    if (last < str.length) el.appendChild(document.createTextNode(str.slice(last)));
+  };
+  txt('kicker', d.kicker); txt('eyebrow', d.eyebrow); rich(q('title'), d.title); txt('subtitle', d.subtitle); txt('index', d.index || String((A.pageIndex || 0) + 1).padStart(2,'0'));
+  if (key === 'flag') txt('note', d.note || d.caption || 'A public symbol becomes part of the everyday atmosphere.');
+  if (key === 'travel') txt('label', d.label || 'Golden Week\nBeijing · Shanghai · Xi’an · home');
+  if (key === 'outro') txt('cta', d.cta || 'See you next time');
+  if (key === 'meaning') {
+    const rows = q('rows'); rows.textContent = '';
+    const items = Array.isArray(d.words) && d.words.length ? d.words
+      : (Array.isArray(d.items) && d.items.length ? d.items : ['Remember','Family','Future']);
+    const desc = ['The date gives history a place in the present.','The holiday is carried by people and shared time.','A pause to imagine what comes next.'];
+    items.slice(0,3).forEach((item,i) => {
+      const row = document.createElement('div'); row.className = 'meaning-row enter'; row.id = key + '-row-' + i;
+      const dot = document.createElement('span'); dot.className = 'meaning-dot';
+      const word = document.createElement('span'); word.className = 'meaning-word'; word.textContent = item;
+      const copy = document.createElement('span'); copy.className = 'meaning-desc'; copy.textContent = desc[i] || '';
+      row.append(dot, word, copy); rows.appendChild(row);
+    });
+  }
+
+  const tl = gsap.timeline({ paused:true });
+  window.__timelines = window.__timelines || {};
+  window.__timelines['national-day'] = tl;
+  window.__timelines = window.__timelines || {};
+  window.__timelines['national-day-story'] = tl;
+  const clamp = (x,a,b) => Math.min(Math.max(x,a),b);
+  const enter = (selector, fromVars, at) => { const el = scene.querySelector(selector); if (el) tl.fromTo(el, Object.assign({opacity:0}, fromVars || {}), {opacity:1,duration:.55,ease:'power3.out'}, at); };
+  const byId = id => '#' + key + '-' + id;
+  // A finite camera drift gives the page a living, printed-film quality at every seek position.
+  tl.fromTo('#stage', {scale:1.045, transformOrigin:'50% 44%'}, {scale:1.015,duration:D,ease:'power1.out'}, 0);
+  tl.fromTo('.paper', {x:-12,y:7,rotation:-3}, {x:8,y:-4,rotation:1,duration:D,ease:'none'}, 0);
+  tl.fromTo('.dust', {x:-4,y:0}, {x:5,y:-3,duration:D,ease:'none'}, 0);
+  tl.fromTo('#ribbonMain', {strokeDasharray:'0 1600',strokeDashoffset:0}, {strokeDasharray:'1600 0',duration:Math.min(1.6,D*.34),ease:'power2.out'}, .12);
+
+  const head = ['.kicker','.eyebrow','.title','.rule','.subtitle'].map(byId);
+  if (key === 'morning') {
+    enter('#morning-window',{scale:.96,y:30},.12); enter('#morning-sun',{scale:.75,x:20,y:16},.28); enter('#morning-flag',{x:45,rotation:4},.42); enter('#morning-radio',{x:-35,rotation:-4},.46); enter('#morning-steam',{y:15,scale:.85},.58); enter('#morning-steam2',{y:12,scale:.8},.68);
+    tl.fromTo('#morning-sun',{x:20,y:16,scale:.75},{x:-7,y:-5,scale:1,duration:D-.5,ease:'sine.inOut'},.45);
+  } else if (key === 'history') {
+    enter('#history-paper',{x:90,rotation:8,scale:.94},.14); enter('#history-calendar',{x:-75,rotation:-12,scale:.92},.35);
+    tl.fromTo('#history-paper',{rotation:8},{rotation:4.6,duration:D-.2,ease:'sine.inOut'},.2);
+  } else if (key === 'flag') {
+    enter('#flag-art',{x:65,rotation:-3,scale:.94},.14); enter('#flag-note',{y:26},.48);
+    tl.fromTo('#flag-art',{x:65,rotation:-3},{x:-9,rotation:1,duration:D-.2,ease:'sine.inOut'},.25);
+  } else if (key === 'family') {
+    ['#family-table','#family-plate1','#family-plate2','#family-cup1','#family-cup2','#family-dish','#family-flag','#family-album'].forEach((s,i)=>enter(s,{y:36+(i%3)*10,scale:.9},.18+i*.08));
+    tl.fromTo('#family-table',{y:10},{y:-2,duration:D-.2,ease:'sine.inOut'},.3);
+  } else if (key === 'travel') {
+    enter('#travel-map',{scale:.9,opacity:.25,x:20},.13); enter('#travel-train',{x:-72,y:18,scale:.85},.48); enter('#travel-label',{x:35,y:-15},.62);
+    tl.fromTo('#travel-map',{x:20,scale:.9},{x:-8,scale:1,duration:D-.25,ease:'sine.inOut'},.2);
+    tl.fromTo('#travel-train',{x:-72},{x:52,duration:Math.max(1.2,D-1),ease:'power1.inOut'},.58);
+  } else if (key === 'city') {
+    enter('#city-sky',{scale:1.15,opacity:.15},.12); enter('#city-buildings',{y:50,scale:1.04},.24); enter('#city-lantern1',{y:-22,scale:.7},.4); enter('#city-lantern2',{y:-30,scale:.7},.52); enter('#city-lantern3',{y:-18,scale:.7},.62); enter('#city-firework1',{scale:.1,rotation:-24},.55); enter('#city-firework2',{scale:.1,rotation:18},.72);
+    tl.fromTo('#city-firework1',{scale:.1,rotation:-24},{scale:1,rotation:0,duration:.8,ease:'back.out(2)'},.6); tl.fromTo('#city-firework2',{scale:.1,rotation:18},{scale:1,rotation:0,duration:.7,ease:'back.out(2)'},.8);
+  } else if (key === 'meaning') {
+    enter('#meaning-path',{scaleY:0,transformOrigin:'top center'},.14);
+    const rows = [...scene.querySelectorAll('.meaning-row')]; rows.forEach((el,i)=>enter('#'+el.id,{x:-48,opacity:0},.48+i*.28));
+  } else if (key === 'outro') {
+    enter('#outro-desk',{y:35,scale:.94},.2); enter('#outro-mic1',{x:-38,rotation:-12,scale:.85},.34); enter('#outro-mic2',{x:38,rotation:12,scale:.85},.46); enter('#outro-cta',{y:24,scale:.86},Math.min(.95,D-.8));
+    tl.fromTo('#outro-mic1',{y:0},{y:-2,duration:D-.4,ease:'sine.inOut'},.45); tl.fromTo('#outro-mic2',{y:0},{y:2,duration:D-.4,ease:'sine.inOut'},.45);
+  }
+  head.forEach((s,i)=>enter(s, i===2 ? {y:42,scale:.96} : (i===0 ? {y:-22} : {y:26}), .38+i*.12));
+  if (key === 'meaning') enter('#meaning-subtitle',{y:26},Math.min(1.45,D-.7));
+  if (key === 'outro') tl.to('#outro-cta',{scale:1.04,duration:.8,ease:'sine.inOut',yoyo:true,repeat:Math.max(0,Math.ceil(Math.max(0,D-1.6)/.8)-1)},'>');
+
+  window.__seek = function(t){ tl.seek(clamp(Number(t)||0,0,D),false); };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>

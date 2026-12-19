@@ -1,0 +1,36 @@
+# 运行时示例：Lottie + ECharts + Three.js（带旁白、音效、字幕）
+#   node bin/s2v.js build examples/anim-runtimes
+#
+# 三页分别演示三种新增运行时；旁白句数与画面条目数对齐，
+# 动画条目跟着语音逐条点亮（edge-tts 的句级 SRT 驱动 cue）。
+name: anim-runtimes
+resolution: [1920, 1080]
+fps: 30                 # 动画 30fps，镜头漂移更顺滑
+voice: zh-CN-YunxiNeural
+rate: '+10%'
+pitch: '+2Hz'
+
+# HTML 动画模式：画面由 templates/anim 场景逐帧渲染
+animation: true
+anim_theme: midnight
+
+transition: smoothleft
+transition_duration: 0.5
+kenburns: false        # 页内已有动画，无需 Ken Burns
+multi_shot: false      # 动画页整页一个镜头
+sfx: true
+anim_sfx: true         # 元素级音效：cue 对齐的 pop/ding
+background_music: upbeat
+music_ducking: true    # BGM 侧链闪避，人声起时自动压低
+loudnorm: true         # 统一到 -14 LUFS
+
+subtitles:
+  enabled: true
+  burn_in: true
+  preset: douyin
+  karaoke: true
+  position: { x: 0.5, y: 0.9 }
+  max_chars_per_line: 22
+  fontsdir: '../../templates/anim/fonts'
+  style:
+    font: MiSans

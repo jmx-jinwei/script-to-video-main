@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>anim · lottie</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--s2v-bg)}
+  body{font-family:"MiSans","Microsoft YaHei","PingFang SC",sans-serif;color:var(--s2v-fg)}
+  :root{--a1:#22D3EE;--a2:#A78BFA}
+  .stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+  .bg{position:absolute;inset:0;background:
+    radial-gradient(110vmax 75vmax at 90% -10%, var(--s2v-bgA), transparent 60%),
+    radial-gradient(85vmax 65vmax at -10% 110%, var(--s2v-bgB), transparent 60%),var(--s2v-bg)}
+  .grid{position:absolute;inset:0;
+    background-image:linear-gradient(var(--s2v-grid) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--s2v-grid) 1px,transparent 1px);
+    background-size:7vmin 7vmin;
+    -webkit-mask-image:radial-gradient(120% 100% at 50% 40%,#000 55%,transparent 100%)}
+
+  .wrap{position:relative;height:100%;display:flex;align-items:center;
+    padding:7vmin 9vmin 15vmin;gap:7vmin}
+
+  /* 左：Lottie 舞台（同心光环 + 图标动画） */
+  .art{flex:none;width:36vw;height:36vw;max-width:44vmin;max-height:44vmin;
+    position:relative;display:flex;align-items:center;justify-content:center}
+  .halo{position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 50% 50%,
+      color-mix(in srgb, var(--a1) 21%, transparent) 0%,
+      color-mix(in srgb, var(--a2) 13%, transparent) 45%,
+      transparent 70%);
+    filter:blur(1.2vmin)}
+  .ring{position:absolute;inset:4%;border-radius:50%;
+    border:1px solid color-mix(in srgb, var(--a1) 34%, transparent)}
+  .ring.b{inset:-6%;border-style:dashed;
+    border-color:color-mix(in srgb, var(--a2) 26%, transparent)}
+  .lot{position:relative;width:74%;height:74%;z-index:2}
+  .lot svg{width:100%!important;height:100%!important;overflow:visible}
+
+  /* 右：文字栏 */
+  .txt{flex:1;display:flex;flex-direction:column;gap:2.4vmin;min-width:0}
+  .kicker{display:flex;align-items:center;gap:1.4vmin;font-size:2vmin;
+    letter-spacing:.35em;color:var(--s2v-muted)}
+  .kicker .bar{width:5vmin;height:1px;background:linear-gradient(90deg,var(--a1),transparent)}
+  .title{font-size:6.2vmin;font-weight:900;line-height:1.22}
+  .title .hl{background:linear-gradient(92deg,var(--a1),var(--a2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .points{display:flex;flex-direction:column;gap:1.8vmin;margin-top:1vmin}
+  .pt{display:flex;align-items:flex-start;gap:1.8vmin;position:relative}
+  .pt .dot{flex:none;width:1.5vmin;height:1.5vmin;border-radius:50%;margin-top:1.5vmin;
+    background:linear-gradient(135deg,var(--a1),var(--a2));
+    box-shadow:0 0 2vmin color-mix(in srgb, var(--a1) 20%, transparent)}
+  .pt .body{font-size:3.1vmin;font-weight:500;line-height:1.55;color:var(--s2v-fg);
+    opacity:.86;max-width:46vw}
+  .pt.on .body{opacity:1;font-weight:600}
+  .caption{margin-top:1.4vmin;font-size:2.4vmin;color:var(--s2v-muted);line-height:1.5;
+    padding-left:3.3vmin;border-left:2px solid color-mix(in srgb, var(--a1) 46%, transparent)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bg"></div>
+  <div class="grid"></div>
+  <div class="wrap">
+    <div class="art" id="art">
+      <div class="halo"></div>
+      <div class="ring"></div>
+      <div class="ring b"></div>
+      <div class="lot" id="lot"></div>
+    </div>
+    <div class="txt">
+      <div class="kicker" id="kicker"><span class="bar"></span><span id="kickerText">概念</span></div>
+      <div class="title" id="title"></div>
+      <div class="points" id="points"></div>
+      <div class="caption" id="caption" style="display:none"></div>
+    </div>
+  </div>
+</div>
+<script>
+window.__buildAnim = async function () {
+  const A = window.__ANIM__ || {};
+  const D = Math.max(1.5, A.duration || 6);
+  const data = A.data || {};
+  const cues = A.cues || [];
+  const th = data.theme || {};
+  if (th.a1) document.documentElement.style.setProperty('--a1', th.a1);
+  if (th.a2) document.documentElement.style.setProperty('--a2', th.a2);
+
+  // 标题：*…* 段做渐变高亮
+  const titleEl = document.getElementById('title');
+  const raw = String(data.title || '');
+  const re = /\*([^*]+)\*/g;
+  let last = 0, m;
+  while ((m = re.exec(raw))) {
+    titleEl.appendChild(document.createTextNode(raw.slice(last, m.index)));
+    const hl = document.createElement('span');
+    hl.className = 'hl'; hl.textContent = m[1];
+    titleEl.appendChild(hl);
+    last = re.lastIndex;
+  }
+  if (last < raw.length) titleEl.appendChild(document.createTextNode(raw.slice(last)));
+
+  document.getElementById('kickerText').textContent = data.kicker || '概念';
+  const capEl = document.getElementById('caption');
+  if (data.caption) { capEl.textContent = data.caption; capEl.style.display = ''; }
+
+  // 要点
+  const items = (Array.isArray(data.points) ? data.points : []).slice(0, 4).map(String).filter(Boolean);
+  const listEl = document.getElementById('points');
+  const nodes = items.map(txt => {
+    const el = document.createElement('div');
+    el.className = 'pt';
+    const dot = document.createElement('div'); dot.className = 'dot';
+    const body = document.createElement('div'); body.className = 'body'; body.textContent = txt;
+    el.appendChild(dot); el.appendChild(body);
+    listEl.appendChild(el);
+    return el;
+  });
+
+  // ---------- Lottie ----------
+  // 素材由渲染器按主题换色后内联（A.lottie[<name>]）；找不到就退化为纯装饰
+  const iconName = String(data.icon || 'icon-bulb');
+  const animData = (A.lottie && (A.lottie[iconName] || A.lottie['icon-bulb'])) || null;
+  let lot = null, totalFrames = 0, frameRate = 30;
+  if (animData && typeof lottie !== 'undefined') {
+    lot = lottie.loadAnimation({
+      container: document.getElementById('lot'),
+      renderer: 'svg',
+      loop: false,
+      autoplay: false,
+      animationData: animData,
+      rendererSettings: { progressiveLoad: false, preserveAspectRatio: 'xMidYMid meet' },
+    });
+    await new Promise(res => lot.addEventListener('DOMLoaded', res));
+    totalFrames = lot.totalFrames;
+    frameRate = lot.frameRate || 30;
+  }
+
+  // ---------- 时间轴 ----------
+  const start = 1.0, end = Math.max(start + .5, D - .9);
+  let times;
+  if (cues.length >= items.length && items.length > 0) {
+    times = cues.slice(0, items.length).map(c => Math.min(Math.max(c.start, start), end));
+    for (let i = 1; i < times.length; i++) times[i] = Math.max(times[i], times[i - 1] + .4);
+  } else {
+    const n = Math.max(1, items.length);
+    times = items.map((_, i) => start + (end - start) * (n === 1 ? 0 : i / n));
+  }
+
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('.stage', { scale: 1.06, transformOrigin: '46% 50%' },
+    { scale: 1.012, duration: D, ease: 'power2.out' }, 0);
+  tl.fromTo('.art', { scale: .82, opacity: 0, rotate: -6 },
+    { scale: 1, opacity: 1, rotate: 0, duration: .85, ease: 'back.out(1.5)' }, .1);
+  // 光环持续缓慢反向旋转 + 呼吸，画面永远是活的
+  tl.to('.ring.b', { rotate: 360, duration: 18, repeat: -1, ease: 'none' }, 0);
+  tl.to('.halo', { scale: 1.08, opacity: .75, duration: 2.6, yoyo: true, repeat: -1, ease: 'sine.inOut' }, .4);
+  tl.fromTo('.kicker', { y: -18, opacity: 0 }, { y: 0, opacity: 1, duration: .55, ease: 'expo.out' }, .15);
+  tl.fromTo('.title', { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: 'expo.out' }, .28);
+  if (data.caption) tl.fromTo(capEl, { x: -16, opacity: 0 }, { x: 0, opacity: 1, duration: .5, ease: 'power2.out' }, .55);
+
+  nodes.forEach((el, i) => {
+    const at = times[i];
+    tl.fromTo(el, { x: 26, opacity: 0 }, { x: 0, opacity: 1, duration: .48, ease: 'power2.out' }, at);
+    tl.fromTo(el.querySelector('.dot'), { scale: 0 },
+      { scale: 1, duration: .42, ease: 'back.out(3)' }, at);
+  });
+
+  // ---------- 确定性 seek ----------
+  // Lottie 用 goToAndStop(frame, true) 同步写 SVG；播放窗口取页前段，
+  // 播完停在末帧，避免整页都在重复同一段循环
+  const playWindow = Math.max(1.2, Math.min(D * 0.55, (totalFrames ? totalFrames / frameRate : 2) + 0.35));
+  window.__seek = function (t) {
+    tl.seek(Math.max(0, Math.min(t, D)), false);
+    if (lot) {
+      const p = Math.min(1, Math.max(0, t / playWindow));
+      lot.goToAndStop(p * (totalFrames - 1), true);
+    }
+    nodes.forEach((el, i) => {
+      const litEnd = i < times.length - 1 ? times[i + 1] - .1 : D;
+      el.classList.toggle('on', t >= times[i] + .1 && t < litEnd);
+    });
+  };
+  window.__seek(0);
+  window.__ready = true;
+};
+</script>
+</body>
+</html>
